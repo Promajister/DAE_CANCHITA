@@ -1,0 +1,13 @@
+<div class="page">
+  <div class="dashboard-grid">
+    @for (card of cards; track card.ruta) {
+      <div class="card dash-card">
+        <h3>{{ card.titulo }}</h3>
+        <div class="dash-card-footer">
+          <a class="btn btn-primary btn-sm" [routerLink]="card.ruta">Ingresar</a>
+          <span class="dash-icon">{{ card.icono }}</span>
+        </div>
+      </div>
+    }
+  </div>
+</div>

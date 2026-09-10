@@ -1,0 +1,73 @@
+<div class="page">
+  <h1 class="page-title">Visualización de Disponibilidad Semanal</h1>
+  <p class="page-subtitle">Consulte el estado de las canchas y recintos deportivos utilizando el semáforo de colores.</p>
+
+  <div class="controls">
+    <div class="field">
+      <label>Seleccionar Recinto</label>
+      <select>
+        <option>Cancha Futbol Sala (Exterior)</option>
+        <option>Gimnasio</option>
+        <option>Cancha de Tenis</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Semana del</label>
+      <input type="text" value="20-26 de Julio, 2026" readonly />
+    </div>
+    <button class="btn btn-green">Ver Disponibilidad</button>
+  </div>
+
+  <div class="grid-layout">
+    <div class="table-wrap grid-wrap">
+      <table class="calendar">
+        <thead>
+          <tr>
+            <th>Hora</th>
+            @for (d of dias; track d) {
+              <th>{{ d }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (hora of horas; track hora; let f = $index) {
+            <tr>
+              <td class="hora-col">{{ hora }}</td>
+              @for (d of dias; track d; let c = $index) {
+                <td
+                  class="celda"
+                  [class.libre]="grid[f][c].estado === 'libre'"
+                  [class.reservado]="grid[f][c].estado === 'reservado'"
+                  [class.mantenimiento]="grid[f][c].estado === 'mantenimiento'"
+                  [class.mireserva]="grid[f][c].estado === 'mireserva'"
+                  [class.seleccionada]="esSeleccionada(f, c)"
+                  (click)="seleccionar(f, c, grid[f][c])"
+                >
+                  {{ grid[f][c].detalle }}
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <aside class="leyenda">
+      <div class="card">
+        <h4>Semáforo de Disponibilidad</h4>
+        <div class="leyenda-item"><span class="dot libre"></span> Libre</div>
+        <div class="leyenda-item"><span class="dot reservado"></span> Reservado</div>
+        <div class="leyenda-item"><span class="dot mantenimiento"></span> Mantenimiento</div>
+        <div class="leyenda-item"><span class="dot mireserva"></span> Mi Reserva</div>
+      </div>
+
+      <div class="card">
+        <h4>Acciones</h4>
+        <button class="btn btn-green btn-block" [disabled]="!seleccion()" (click)="proceder()">Proceder a Reserva</button>
+        @if (confirmado()) {
+          <p class="ok">¡Horario reservado con éxito!</p>
+        }
+      </div>
+    </aside>
+  </div>
+</div>

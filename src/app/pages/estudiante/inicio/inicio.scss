@@ -1,0 +1,54 @@
+.banner {
+  height: 220px;
+  background: linear-gradient(160deg, #6a8f57, #33502b);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.85);
+
+  span {
+    font-size: 2.4rem;
+    font-weight: 700;
+  }
+
+  small {
+    font-size: 1.1rem;
+  }
+}
+
+.section-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+
+.link-card {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+}
+
+.link-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  background: var(--color-card-alt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  flex-shrink: 0;
+}
+
+.link-card h3 {
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
+
+.link-card p {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}

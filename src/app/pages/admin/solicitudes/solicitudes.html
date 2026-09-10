@@ -1,0 +1,62 @@
+<div class="page">
+  <h1 class="page-title">Gestión de Solicitudes/Reservas</h1>
+  <p class="page-subtitle">Revisa y gestiona las reservas solicitadas por los estudiantes</p>
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Pendientes:</div>
+        <div class="stat-value">{{ pendientes() }}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Aprobadas:</div>
+        <div class="stat-value">{{ aprobadas() }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Alumno</th>
+          <th>Recinto</th>
+          <th>Fecha</th>
+          <th>Hora</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of solicitudes(); track s.id) {
+          <tr>
+            <td>{{ s.id }}</td>
+            <td>{{ s.alumno }}</td>
+            <td>{{ s.recinto }}</td>
+            <td>{{ s.fecha }}</td>
+            <td>{{ s.hora }}</td>
+            <td>
+              <span
+                class="badge"
+                [class.badge-orange]="s.estado === 'Pendiente'"
+                [class.badge-green]="s.estado === 'Aprobada'"
+                [class.badge-red]="s.estado === 'Rechazada'"
+              >
+                {{ s.estado }}
+              </span>
+            </td>
+            <td class="row-actions">
+              @if (s.estado === 'Pendiente') {
+                <button class="btn btn-green btn-sm" (click)="resolver(s, 'Aprobada')">Aprobar</button>
+                <button class="btn btn-danger btn-sm" (click)="resolver(s, 'Rechazada')">Rechazar</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

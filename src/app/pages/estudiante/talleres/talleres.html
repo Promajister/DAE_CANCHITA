@@ -1,0 +1,46 @@
+<div class="page">
+  <h1 class="page-title">Talleres Deportivos DAE</h1>
+
+  <div class="card form-card">
+    <h3>Inscripcion a Talleres DAE</h3>
+
+    <p class="step-label">1. Informacion del Estudiante</p>
+    <div class="field">
+      <label>Usuario/Alumno</label>
+      <input type="text" placeholder="Ej: Pedro Porro" [(ngModel)]="usuario" [ngModelOptions]="{ standalone: true }" />
+    </div>
+    <div class="field">
+      <label>Correo Institucional</label>
+      <input type="email" placeholder="Ej: PedroPorro@campus.cl" [(ngModel)]="correo" [ngModelOptions]="{ standalone: true }" />
+    </div>
+
+    <p class="step-label">2. Selecciona el Taller</p>
+    <div class="field">
+      <label>Taller Deportivo</label>
+      <select [(ngModel)]="tallerSeleccionado" [ngModelOptions]="{ standalone: true }">
+        <option value="" disabled>Selecciona un taller</option>
+        @for (t of talleres; track t.id) {
+          <option [value]="t.nombre">{{ t.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label>Horario</label>
+      <select [(ngModel)]="horario" [ngModelOptions]="{ standalone: true }">
+        <option value="" disabled>Selecciona un Horario Disponible</option>
+        @for (h of horariosDisponibles(); track h) {
+          <option [value]="h">{{ h }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="form-buttons">
+      <button class="btn btn-dark" (click)="enviarInscripcion()">Enviar inscripcion</button>
+      <button class="btn btn-outline" (click)="cancelar()">Cancelar</button>
+    </div>
+
+    @if (enviado()) {
+      <p class="ok">¡Inscripción enviada correctamente!</p>
+    }
+  </div>
+</div>

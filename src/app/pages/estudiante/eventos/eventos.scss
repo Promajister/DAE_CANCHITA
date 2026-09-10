@@ -1,0 +1,22 @@
+.evento-card {
+  padding: 0 0 16px;
+  overflow: hidden;
+}
+
+.thumb {
+  height: 110px;
+  background: linear-gradient(135deg, #bcd4ea, #7fa6c9);
+  margin-bottom: 12px;
+}
+
+.evento-card h4 {
+  padding: 0 16px;
+  margin-bottom: 6px;
+  font-size: 0.95rem;
+}
+
+.evento-card p {
+  padding: 0 16px;
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}

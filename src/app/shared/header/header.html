@@ -1,0 +1,22 @@
+<header class="app-header">
+  <a class="brand" [routerLink]="homeLink">
+    <span class="crest">UTA</span>
+    <span class="brand-name">Campus Code Solutions</span>
+  </a>
+
+  <div class="actions">
+    @if (role === 'Admin') {
+      <svg class="bell" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+      </svg>
+    }
+    <span class="role-label">{{ role }}</span>
+    <span class="avatar">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+      </svg>
+    </span>
+  </div>
+</header>

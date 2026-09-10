@@ -1,0 +1,107 @@
+<div class="page">
+  <h1 class="page-title">Gestion Recintos Deportivos</h1>
+
+  <div class="toolbar">
+    <div class="search-input">
+      <input type="text" placeholder="Buscar Recintos" [(ngModel)]="busqueda" [ngModelOptions]="{ standalone: true }" />
+      <span class="icon">🔍</span>
+    </div>
+    <button class="btn btn-green" (click)="toggleForm()">+ Nuevo Recinto</button>
+  </div>
+
+  @if (mostrarForm()) {
+    <div class="card new-form">
+      <div class="field">
+        <label>Nombre</label>
+        <input type="text" [(ngModel)]="nuevo.nombre" />
+      </div>
+      <div class="field">
+        <label>Tipo</label>
+        <select [(ngModel)]="nuevo.tipo">
+          <option>Cancha Exterior</option>
+          <option>Cancha Interior</option>
+          <option>Gimnasio Interior</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Capacidad</label>
+        <input type="number" [(ngModel)]="nuevo.capacidad" />
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-outline" (click)="toggleForm()">Cancelar</button>
+        <button class="btn btn-green" (click)="agregarRecinto()">Guardar</button>
+      </div>
+    </div>
+  }
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <span class="stat-icon">🏟️</span>
+      <div>
+        <div class="stat-label">Total de Recintos:</div>
+        <div class="stat-value">{{ total() }}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon">✅</span>
+      <div>
+        <div class="stat-label">Disponibles:</div>
+        <div class="stat-value">{{ disponibles() }}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon">⚙️</span>
+      <div>
+        <div class="stat-label">Mantenimiento:</div>
+        <div class="stat-value">{{ mantenimiento() }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Recinto</th>
+          <th>Tipo</th>
+          <th>Capacidad</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of filtrados(); track r.id) {
+          <tr>
+            @if (editandoId() === r.id) {
+              <td><input type="text" [(ngModel)]="r.nombre" [ngModelOptions]="{ standalone: true }" /></td>
+              <td><input type="text" [(ngModel)]="r.tipo" [ngModelOptions]="{ standalone: true }" /></td>
+              <td><input type="number" [(ngModel)]="r.capacidad" [ngModelOptions]="{ standalone: true }" /></td>
+            } @else {
+              <td>{{ r.nombre }}</td>
+              <td>{{ r.tipo }}</td>
+              <td>{{ r.capacidad }} personas</td>
+            }
+            <td>
+              <span
+                class="badge"
+                [class.badge-green]="r.estado === 'Disponible'"
+                [class.badge-red]="r.estado === 'Bloqueado'"
+                [class.badge-orange]="r.estado === 'Mantenimiento'"
+              >
+                {{ r.estado }}
+              </span>
+            </td>
+            <td class="row-actions">
+              <button class="btn btn-dark btn-sm" (click)="editar(r)">
+                {{ editandoId() === r.id ? 'Guardar' : 'Editar' }}
+              </button>
+              <button class="btn btn-danger btn-sm" (click)="bloquear(r)">
+                {{ r.estado === 'Bloqueado' ? 'Desbloquear' : 'Bloquear' }}
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,13 @@
+<div class="page">
+  <h1 class="page-title">Proximos Eventos</h1>
+
+  <div class="card-grid">
+    @for (e of eventos; track e.id) {
+      <div class="card evento-card">
+        <div class="thumb"></div>
+        <h4>{{ e.titulo }}</h4>
+        <p>{{ e.descripcion }}</p>
+      </div>
+    }
+  </div>
+</div>

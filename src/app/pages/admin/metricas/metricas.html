@@ -1,0 +1,83 @@
+<div class="page">
+  <h1 class="page-title">Panel de Metricas y Analitica DAE</h1>
+  <p class="page-subtitle">Resumen de uso y rendimiento de recintos deportivos</p>
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Uso semanal (Promedio):</div>
+        <div class="stat-value">{{ usoSemanalPromedio }}%</div>
+      </div>
+      <span class="stat-icon">📈</span>
+    </div>
+
+    <div class="stat-card">
+      <div style="width: 100%">
+        <div class="stat-label">Recintos mas usados:</div>
+        <ol class="ranking">
+          @for (item of masUsados; track item) {
+            <li>{{ item }}</li>
+          }
+        </ol>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Canchas Actualmente de Uso:</div>
+        <div class="stat-value">{{ canchasEnUso.activas }} / {{ canchasEnUso.total }}</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div style="width: 100%">
+        <div class="stat-label">Reserva por Deporte:</div>
+        <div class="mini-bars">
+          @for (v of reservaPorDeporte; track $index) {
+            <span class="mini-bar" [style.height.%]="v"></span>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card detalle-card">
+    <h3>Uso Semanal Detallado por Recinto</h3>
+
+    <div class="week-bars">
+      @for (dia of dias; track dia; let i = $index) {
+        <div class="day-col">
+          <div class="day-bar" [style.height.px]="usoPorDia[i] * 1.4"></div>
+          <span>{{ dia }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="table-wrap flat">
+      <table>
+        <thead>
+          <tr>
+            <th>Recinto</th>
+            <th>Tipo</th>
+            <th>Capacidad</th>
+            <th>Reservas Totales (Semana)</th>
+            <th>% Uso</th>
+            <th>Tendencia</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of detalle; track r.nombre) {
+            <tr>
+              <td>{{ r.nombre }}</td>
+              <td>{{ r.tipo }}</td>
+              <td>{{ r.capacidad }} personas</td>
+              <td>{{ r.reservas }}</td>
+              <td>{{ r.usoPct }}%</td>
+              <td>{{ r.tendencia === 'up' ? '⬆️' : '⬇️' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,122 @@
+.controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+
+  .field {
+    margin-bottom: 0;
+  }
+}
+
+.grid-layout {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 20px;
+}
+
+@media (max-width: 800px) {
+  .grid-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.grid-wrap {
+  padding: 4px;
+}
+
+table.calendar {
+  min-width: 720px;
+}
+
+table.calendar th,
+table.calendar td {
+  padding: 8px 6px;
+  text-align: center;
+  font-size: 0.78rem;
+}
+
+.hora-col {
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.celda {
+  cursor: pointer;
+  border: 1px solid #fff;
+}
+
+.celda.libre {
+  background: #4caf50;
+  color: #fff;
+}
+
+.celda.reservado {
+  background: #d9463c;
+}
+
+.celda.mantenimiento {
+  background: #f0a23c;
+}
+
+.celda.mireserva {
+  background: #3b7dd8;
+  color: #fff;
+  font-size: 0.7rem;
+}
+
+.celda.seleccionada {
+  outline: 3px solid #123f96;
+  outline-offset: -3px;
+}
+
+.leyenda h4 {
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+}
+
+.leyenda .card {
+  margin-bottom: 16px;
+}
+
+.leyenda-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+}
+
+.dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.dot.libre {
+  background: #4caf50;
+}
+
+.dot.reservado {
+  background: #d9463c;
+}
+
+.dot.mantenimiento {
+  background: #f0a23c;
+}
+
+.dot.mireserva {
+  background: #3b7dd8;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.ok {
+  color: var(--color-green-dark);
+  font-size: 0.82rem;
+  margin-top: 10px;
+}

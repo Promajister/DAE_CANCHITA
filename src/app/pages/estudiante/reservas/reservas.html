@@ -1,0 +1,47 @@
+<div class="page">
+  <h1 class="page-title">Reserva de Recinto</h1>
+
+  <div class="layout">
+    <aside class="card filtros">
+      <h3>Filtrar</h3>
+      <div class="tags">
+        @for (cat of categorias; track cat) {
+          @if (estaActiva(cat)) {
+            <span class="tag" (click)="toggleCategoria(cat)">{{ cat }} ✕</span>
+          }
+        }
+      </div>
+
+      <h4>Infraestructura</h4>
+      @for (cat of categorias; track cat) {
+        <label class="check-row">
+          <input type="checkbox" [checked]="estaActiva(cat)" (change)="toggleCategoria(cat)" />
+          {{ cat }}
+        </label>
+      }
+    </aside>
+
+    <section class="resultados">
+      <div class="search-input">
+        <input type="text" placeholder="Buscar" [(ngModel)]="busqueda" />
+        <span class="icon">🔍</span>
+      </div>
+
+      @if (reservado()) {
+        <p class="confirmacion">Reserva creada para "{{ reservado() }}" (pendiente de aprobación).</p>
+      }
+
+      <div class="card-grid">
+        @for (r of filtrados(); track r.id) {
+          <div class="card recinto-card">
+            <div class="thumb"></div>
+            <h4>{{ r.nombre }}</h4>
+            <button class="btn btn-sm" [class.btn-green]="r.disponible" [class.btn-outline]="!r.disponible" [disabled]="!r.disponible" (click)="reservar(r)">
+              {{ r.disponible ? 'Reservar Ahora' : 'Reservar' }}
+            </button>
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,73 @@
+<div class="page">
+  <h1 class="page-title">Gestión Reportes e Incidencias DAE</h1>
+  <p class="page-subtitle">Listado y seguimientos de reportes de daños o novedades enviados por estudiantes</p>
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Nuevos Reportes (Hoy):</div>
+        <div class="stat-value">{{ nuevas() }}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Reportes en Revision:</div>
+        <div class="stat-value">{{ enRevision() }}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Total Reportes Abiertos:</div>
+        <div class="stat-value">{{ totalAbiertos() }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID Reporte</th>
+          <th>Alumno</th>
+          <th>Recinto/Cancha</th>
+          <th>Descripción</th>
+          <th>Fecha Envío</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (i of incidencias(); track i.id) {
+          <tr>
+            <td>{{ i.id }}</td>
+            <td>{{ i.alumno }}</td>
+            <td>{{ i.recinto }}</td>
+            <td>{{ i.descripcion }}</td>
+            <td>{{ i.fecha }}</td>
+            <td>
+              <span
+                class="badge"
+                [class.badge-orange]="i.estado === 'Pendiente'"
+                [class.badge-blue]="i.estado === 'Revision'"
+                [class.badge-green]="i.estado === 'Resuelto'"
+              >
+                {{ i.estado }}
+              </span>
+            </td>
+            <td class="row-actions">
+              <button class="btn btn-outline-green btn-sm" (click)="verDetalle(i)">Ver Detalles</button>
+              @if (i.estado !== 'Resuelto') {
+                <button class="btn btn-outline-danger btn-sm" (click)="cambiarEstado(i)">Cambiar Estado</button>
+              }
+            </td>
+          </tr>
+          @if (detalleAbiertoId() === i.id) {
+            <tr>
+              <td colspan="7" class="detalle-row">{{ i.descripcion }} — reportado por {{ i.alumno }} el {{ i.fecha }}.</td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

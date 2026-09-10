@@ -1,0 +1,63 @@
+<div class="page">
+  <h1 class="page-title">Reporte de Incidencias</h1>
+  <p class="page-subtitle">Formulario para reportar daños o novedades en la infraestructura deportiva</p>
+
+  <div class="layout">
+    <div class="card">
+      <h3>Mis Reportes Anteriores</h3>
+      @for (r of reportes(); track r.id + r.fecha) {
+        <div class="reporte-item">
+          <p><strong>ID {{ r.id }}</strong> | Recinto {{ r.recinto }}</p>
+          <p>Estado: {{ r.estado }}</p>
+          <p>Fecha: {{ r.fecha }}</p>
+        </div>
+      }
+    </div>
+
+    <div class="card">
+      <h3>Nuevo Reporte de Incidencia</h3>
+
+      <div class="field">
+        <label>Usuario/Alumno</label>
+        <input type="text" placeholder="Ej: Pedro Porro" [(ngModel)]="usuario" [ngModelOptions]="{ standalone: true }" />
+      </div>
+
+      <div class="two-cols">
+        <div class="field">
+          <label>Fecha</label>
+          <input type="date" [(ngModel)]="fecha" [ngModelOptions]="{ standalone: true }" />
+        </div>
+        <div class="field">
+          <label>Hora</label>
+          <input type="time" [(ngModel)]="hora" [ngModelOptions]="{ standalone: true }" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Recinto / Cancha Afectada</label>
+        <select [(ngModel)]="recintoAfectado" [ngModelOptions]="{ standalone: true }">
+          @for (r of recintos; track r.id) {
+            <option [value]="r.nombre">{{ r.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Descripcion Detallada</label>
+        <textarea placeholder="Describa detalladamente el problema ocurrido" [(ngModel)]="descripcion" [ngModelOptions]="{ standalone: true }"></textarea>
+      </div>
+
+      <div class="form-footer">
+        <button class="btn btn-outline btn-sm">📎 Subir Evidencia</button>
+        <div class="form-buttons">
+          <button class="btn btn-danger" (click)="cancelar()">Cancelar</button>
+          <button class="btn btn-green" (click)="enviar()">Enviar</button>
+        </div>
+      </div>
+
+      @if (enviado()) {
+        <p class="ok">Reporte enviado correctamente.</p>
+      }
+    </div>
+  </div>
+</div>
