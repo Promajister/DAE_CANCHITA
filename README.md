@@ -1,6 +1,8 @@
-# Prototipo
+# DAE_CANCHITA
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.1.7.
+Prototipo frontend (Angular) de **Campus Code Solutions**: sistema de gestión de recintos deportivos universitarios (reservas, talleres, incidencias y métricas), con vistas para Administrador DAE y Estudiante.
+
+Generado con [Angular CLI](https://github.com/angular/angular-cli) versión 22.1.7.
 
 ## Development server
 
