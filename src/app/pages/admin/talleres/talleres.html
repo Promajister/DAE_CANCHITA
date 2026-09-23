@@ -1,53 +1,122 @@
 <div class="page">
-  <h1 class="page-title">Gestión de Talleres</h1>
-  <p class="page-subtitle">Talleres deportivos DAE disponibles para inscripción</p>
-
-  <div class="stat-grid">
-    <div class="stat-card">
-      <div>
-        <div class="stat-label">Total Talleres:</div>
-        <div class="stat-value">{{ totalTalleres() }}</div>
-      </div>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Gestion de Talleres</h1>
+      <p class="page-subtitle">Talleres deportivos DAE, horarios, cupos e inscritos</p>
     </div>
-    <div class="stat-card">
-      <div>
-        <div class="stat-label">Inscritos:</div>
-        <div class="stat-value">{{ totalInscritos() }}</div>
-      </div>
-    </div>
-    <div class="stat-card">
-      <div>
-        <div class="stat-label">Cupos Disponibles:</div>
-        <div class="stat-value">{{ cuposDisponibles() }}</div>
-      </div>
-    </div>
+    <button class="btn btn-verde" (click)="nuevo()"><app-icon name="plus" [size]="18" /> Nuevo Taller</button>
   </div>
 
-  <div class="table-wrap">
-    <table>
+  <div class="stats">
+    <app-stat-card label="Talleres activos" [valor]="talleres().length" icon="users" />
+    <app-stat-card label="Inscritos totales" [valor]="totalInscritos()" icon="check-circle" tono="verde" />
+    <app-stat-card label="Cupos libres" [valor]="cuposLibres()" icon="clipboard" tono="naranjo" />
+    <app-stat-card label="Talleres completos" [valor]="completos()" icon="lock" tono="rojo" />
+  </div>
+
+  <div class="card tabla-wrap">
+    <table class="tabla">
       <thead>
-        <tr>
-          <th>Taller</th>
-          <th>Horario</th>
-          <th>Cupos</th>
-          <th>Inscritos</th>
-          <th>Acciones</th>
-        </tr>
+        <tr><th>Taller</th><th>Deporte</th><th>Horario</th><th>Aforo max.</th><th>Inscritos</th><th>Lista alumnos</th><th>Acciones</th></tr>
       </thead>
       <tbody>
         @for (t of talleres(); track t.id) {
           <tr>
-            <td>{{ t.nombre }}</td>
-            <td>{{ t.horario }}</td>
-            <td>{{ t.cupos }}</td>
-            <td>{{ t.inscritos }}</td>
-            <td class="row-actions">
-              <button class="btn btn-dark btn-sm">Editar</button>
-              <button class="btn btn-danger btn-sm" (click)="eliminar(t)">Eliminar</button>
+            <td>
+              <strong>{{ t.nombre }}</strong>
+              <div class="suave">{{ t.jornada }} · {{ t.profesor }}</div>
             </td>
+            <td>{{ t.deporte }}</td>
+            <td>
+              @for (s of t.secciones; track s.id) {
+                <div class="seccion"><span class="sec">{{ s.id }}</span> {{ s.dias }}<br /><span class="suave">{{ s.hora }}</span></div>
+              }
+            </td>
+            <td>{{ cupos(t) }} personas</td>
+            <td class="col-inscritos">
+              <div class="inscritos-top">
+                <span>{{ inscritos(t) }}</span>
+                @if (lleno(t)) { <app-badge texto="Completo" /> }
+              </div>
+              <div class="barra" [class.llena]="lleno(t)" [class.media]="pct(t) >= 80 && !lleno(t)"><span [style.width.%]="pct(t)"></span></div>
+            </td>
+            <td><button class="btn btn-borde-azul btn-sm" (click)="lista.set(t); filtroLista.set('')"><app-icon name="list" [size]="16" /> Ver lista</button></td>
+            <td><button class="btn btn-oscuro btn-sm" (click)="editar(t)">Editar</button></td>
           </tr>
         }
       </tbody>
     </table>
   </div>
 </div>
+
+<app-modal [abierto]="!!lista()" [titulo]="'Alumnos inscritos · ' + (lista()?.nombre ?? '')" (cerrar)="lista.set(null)" [ancho]="480">
+  @if (lista(); as t) {
+    <p class="suave-p">{{ t.alumnos.length }} de {{ cupos(t) }} cupos ocupados</p>
+    <div class="buscador lista-buscar">
+      <input type="search" placeholder="Buscar alumno" [ngModel]="filtroLista()" (ngModelChange)="filtroLista.set($event)" />
+      <app-icon name="search" [size]="18" />
+    </div>
+    <ol class="alumnos">
+      @for (a of alumnosFiltrados(); track a) {
+        <li><span class="av">{{ a.charAt(0) }}</span>{{ a }}</li>
+      } @empty {
+        <li class="suave-p">Sin resultados</li>
+      }
+    </ol>
+  }
+  <ng-container pie><button class="btn btn-oscuro" (click)="lista.set(null)">Cerrar</button></ng-container>
+</app-modal>
+
+<app-modal [abierto]="abierto()" [titulo]="form.id ? 'Editar taller' : 'Nuevo taller'" (cerrar)="abierto.set(false)" [ancho]="620">
+  <form id="form-taller" (ngSubmit)="guardar()" novalidate>
+    <div class="fila-campos">
+      <div class="campo" [class.invalido]="enviado() && errores().nombre">
+        <label for="t-nombre">Nombre</label>
+        <input id="t-nombre" name="nombre" [(ngModel)]="form.nombre" placeholder="Ej: Futbol Sala" />
+        @if (enviado() && errores().nombre) { <span class="error">{{ errores().nombre }}</span> }
+      </div>
+      <div class="campo">
+        <label for="t-dep">Deporte</label>
+        <select id="t-dep" name="deporte" [(ngModel)]="form.deporte">
+          @for (d of deportes; track d) { <option [value]="d">{{ d }}</option> }
+        </select>
+      </div>
+    </div>
+    <div class="fila-campos">
+      <div class="campo" [class.invalido]="enviado() && errores().profesor">
+        <label for="t-prof">Profesor</label>
+        <input id="t-prof" name="profesor" [(ngModel)]="form.profesor" placeholder="Nombre del profesor" />
+        @if (enviado() && errores().profesor) { <span class="error">{{ errores().profesor }}</span> }
+      </div>
+      <div class="campo">
+        <label for="t-jor">Jornada</label>
+        <select id="t-jor" name="jornada" [(ngModel)]="form.jornada">
+          @for (j of jornadas; track j) { <option [value]="j">{{ j }}</option> }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="t-rec">Recinto</label>
+        <select id="t-rec" name="recinto" [(ngModel)]="form.recintoId">
+          @for (r of data.recintos(); track r.id) { <option [ngValue]="r.id">{{ r.nombre }}</option> }
+        </select>
+      </div>
+    </div>
+
+    <label class="label-sec">Secciones</label>
+    @for (s of form.secciones; track s.id; let i = $index) {
+      <div class="fila-seccion">
+        <span class="sec">{{ s.id }}</span>
+        <input class="input" [name]="'dias' + i" [(ngModel)]="s.dias" placeholder="Dias (Ej: Lunes y Miercoles)" />
+        <input class="input" [name]="'hora' + i" [(ngModel)]="s.hora" placeholder="Horario (Ej: 18:00 - 19:30)" />
+        <input class="input cupos" type="number" min="1" [name]="'cupos' + i" [(ngModel)]="s.cupos" title="Cupos" />
+        <button type="button" class="btn-icono" (click)="quitarSeccion(s)" [disabled]="s.inscritos > 0 || form.secciones.length === 1" title="Quitar seccion"><app-icon name="x" [size]="18" /></button>
+      </div>
+    }
+    @if (enviado() && errores().secciones) { <p class="error-p">{{ errores().secciones }}</p> }
+    <button type="button" class="btn btn-borde btn-sm" (click)="agregarSeccion()"><app-icon name="plus" [size]="16" /> Agregar seccion</button>
+  </form>
+  <ng-container pie>
+    <button class="btn btn-borde" (click)="abierto.set(false)">Cancelar</button>
+    <button class="btn btn-verde" type="submit" form="form-taller">{{ form.id ? 'Guardar cambios' : 'Crear taller' }}</button>
+  </ng-container>
+</app-modal>

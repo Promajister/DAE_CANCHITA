@@ -1,79 +1,71 @@
 <div class="page">
-  <h1 class="page-title">Panel de Metricas y Analitica DAE</h1>
-  <p class="page-subtitle">Resumen de uso y rendimiento de recintos deportivos</p>
-
-  <div class="stat-grid">
-    <div class="stat-card">
-      <div>
-        <div class="stat-label">Uso semanal (Promedio):</div>
-        <div class="stat-value">{{ usoSemanalPromedio }}%</div>
-      </div>
-      <span class="stat-icon">📈</span>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Panel de Metricas y Analitica DAE</h1>
+      <p class="page-subtitle">Resumen de uso y rendimiento de recintos deportivos</p>
     </div>
-
-    <div class="stat-card">
-      <div style="width: 100%">
-        <div class="stat-label">Recintos mas usados:</div>
-        <ol class="ranking">
-          @for (item of masUsados; track item) {
-            <li>{{ item }}</li>
-          }
-        </ol>
-      </div>
-    </div>
-
-    <div class="stat-card">
-      <div>
-        <div class="stat-label">Canchas Actualmente de Uso:</div>
-        <div class="stat-value">{{ canchasEnUso.activas }} / {{ canchasEnUso.total }}</div>
-      </div>
-    </div>
-
-    <div class="stat-card">
-      <div style="width: 100%">
-        <div class="stat-label">Reserva por Deporte:</div>
-        <div class="mini-bars">
-          @for (v of reservaPorDeporte; track $index) {
-            <span class="mini-bar" [style.height.%]="v"></span>
-          }
-        </div>
-      </div>
+    <div class="segmentos">
+      <button type="button" [class.activo]="periodo() === 'Semana'" (click)="periodo.set('Semana')">Semana</button>
+      <button type="button" [class.activo]="periodo() === 'Mes'" (click)="periodo.set('Mes')">Mes</button>
     </div>
   </div>
 
-  <div class="card detalle-card">
-    <h3>Uso Semanal Detallado por Recinto</h3>
-
-    <div class="week-bars">
-      @for (dia of dias; track dia; let i = $index) {
-        <div class="day-col">
-          <div class="day-bar" [style.height.px]="usoPorDia[i] * 1.4"></div>
-          <span>{{ dia }}</span>
-        </div>
-      }
+  <div class="kpis">
+    <div class="card kpi">
+      <p class="kpi-titulo">Uso {{ periodo() === 'Semana' ? 'semanal' : 'mensual' }} (promedio)</p>
+      <div class="kpi-fila">
+        <strong class="kpi-num">{{ m.usoPromedio }}%</strong>
+        <app-icon name="trend" [size]="54" [stroke]="1.6" />
+      </div>
+      <p class="kpi-sub"><span class="sube">+4%</span> vs periodo anterior</p>
     </div>
+    <div class="card kpi">
+      <p class="kpi-titulo">Recintos mas usados</p>
+      <ol class="top">
+        @for (f of top(); track f.recintoId) {
+          <li><span>{{ f.recinto?.nombre }}</span><strong>{{ f.uso }}%</strong></li>
+        }
+      </ol>
+    </div>
+    <div class="card kpi">
+      <p class="kpi-titulo">Canchas actualmente en uso</p>
+      <app-gauge [valor]="m.enUso" [maximo]="m.totalCanchas" />
+    </div>
+    <div class="card kpi">
+      <p class="kpi-titulo">Reservas por deporte</p>
+      <app-bar-chart [datos]="porDeporte()" [valores]="false" [alto]="120" titulo="Reservas por deporte" />
+    </div>
+  </div>
 
-    <div class="table-wrap flat">
-      <table>
+  <div class="card card-pad">
+    <div class="cabecera">
+      <h2 class="card-title">Uso {{ periodo() === 'Semana' ? 'semanal' : 'mensual' }} detallado</h2>
+      <span class="total">{{ totalReservas() }} reservas en el periodo</span>
+    </div>
+    <app-stacked-chart [etiquetas]="etiquetas()" [series]="m.deportes" [colores]="m.colores" [valores]="valores()" />
+
+    <div class="tabla-wrap tabla-metricas">
+      <table class="tabla">
         <thead>
-          <tr>
-            <th>Recinto</th>
-            <th>Tipo</th>
-            <th>Capacidad</th>
-            <th>Reservas Totales (Semana)</th>
-            <th>% Uso</th>
-            <th>Tendencia</th>
-          </tr>
+          <tr><th>Recinto</th><th>Tipo</th><th>Capacidad</th><th>Reservas totales</th><th>% Uso</th><th>Tendencia</th></tr>
         </thead>
         <tbody>
-          @for (r of detalle; track r.nombre) {
+          @for (f of filas(); track f.recintoId) {
             <tr>
-              <td>{{ r.nombre }}</td>
-              <td>{{ r.tipo }}</td>
-              <td>{{ r.capacidad }} personas</td>
-              <td>{{ r.reservas }}</td>
-              <td>{{ r.usoPct }}%</td>
-              <td>{{ r.tendencia === 'up' ? '⬆️' : '⬇️' }}</td>
+              <td><strong>{{ f.recinto?.nombre }}</strong></td>
+              <td>{{ f.recinto?.tipo }}</td>
+              <td>{{ f.recinto?.capacidad }} personas</td>
+              <td>{{ f.reservas }}</td>
+              <td class="col-uso">
+                <span>{{ f.uso }}%</span>
+                <div class="barra" [class.media]="f.uso < 60"><span [style.width.%]="f.uso"></span></div>
+              </td>
+              <td>
+                <span class="tend" [class.baja]="f.tendencia < 0">
+                  <app-icon [name]="f.tendencia >= 0 ? 'arrow-up' : 'arrow-down'" [size]="20" [stroke]="2.6" />
+                  {{ f.tendencia > 0 ? '+' : '' }}{{ f.tendencia }}%
+                </span>
+              </td>
             </tr>
           }
         </tbody>

@@ -1,26 +1,20 @@
-.form-card {
-  max-width: 520px;
-  background: var(--color-card-alt);
-}
-
-.form-card h3 {
-  margin-bottom: 18px;
-}
-
-.step-label {
-  font-weight: 600;
-  font-size: 0.88rem;
-  margin: 4px 0 12px;
-}
-
-.form-buttons {
-  display: flex;
-  gap: 10px;
-  margin-top: 6px;
-}
-
-.ok {
-  color: var(--color-green-dark);
-  font-size: 0.85rem;
-  margin-top: 14px;
-}
+.talleres { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.taller { padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+.taller.lleno { opacity: .75; }
+.t-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.t-icono { width: 38px; height: 38px; border-radius: 10px; background: var(--c-azul-suave); color: var(--c-azul); display: grid; place-items: center; flex-shrink: 0; }
+.taller h3 { font-size: 1.05rem; font-weight: 600; }
+.meta { font-size: .82rem; color: var(--c-texto-suave); display: flex; align-items: center; gap: 4px; }
+.secs { list-style: none; padding: 0; margin: 6px 0 12px; font-size: .84rem; }
+.secs li { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.taller .btn { margin-top: auto; align-self: flex-start; }
+.abajo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: start; }
+.formulario { padding: 24px 32px; scroll-margin-top: 70px; }
+.formulario h2 { font-size: 1.35rem; font-weight: 500; margin-bottom: 8px; }
+.formulario h3 { font-size: .95rem; font-weight: 500; margin: 14px 0 10px; }
+.formulario .campo { max-width: 340px; padding-left: 12px; }
+.botones { display: flex; gap: 14px; padding-left: 12px; margin-top: 6px; }
+.mi-taller { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #efeaf4; }
+.mi-taller .t-icono { background: var(--c-verde-suave); color: var(--c-verde); }
+.mi-taller p { font-size: .84rem; color: var(--c-texto-suave); }
+@media (max-width: 860px) { .abajo { grid-template-columns: 1fr; } .formulario { padding: 20px; } }

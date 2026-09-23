@@ -1,49 +1,67 @@
 <div class="page">
-  <h1 class="page-title">Visualización de Disponibilidad Semanal</h1>
-  <p class="page-subtitle">Consulte el estado de las canchas y recintos deportivos utilizando el semáforo de colores.</p>
-
-  <div class="controls">
-    <div class="field">
-      <label>Seleccionar Recinto</label>
-      <select>
-        <option>Cancha Futbol Sala (Exterior)</option>
-        <option>Gimnasio</option>
-        <option>Cancha de Tenis</option>
-      </select>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Visualizacion de Disponibilidad Semanal</h1>
+      <p class="page-subtitle">Consulte el estado de las canchas y recintos deportivos utilizando el semaforo de colores</p>
     </div>
-    <div class="field">
-      <label>Semana del</label>
-      <input type="text" value="20-26 de Julio, 2026" readonly />
-    </div>
-    <button class="btn btn-green">Ver Disponibilidad</button>
   </div>
 
-  <div class="grid-layout">
-    <div class="table-wrap grid-wrap">
-      <table class="calendar">
+  <div class="card controles">
+    <div class="campo">
+      <label for="sel-recinto">Seleccionar recinto</label>
+      <select id="sel-recinto" [ngModel]="recintoId()" (ngModelChange)="cambiarRecinto($event)">
+        @for (r of data.recintos(); track r.id) {
+          <option [ngValue]="r.id">{{ r.nombre }} ({{ r.tipo }}){{ r.estado !== 'Disponible' ? ' · ' + r.estado : '' }}</option>
+        }
+      </select>
+    </div>
+    <div class="campo">
+      <label>Semana del</label>
+      <div class="semana">
+        <button class="btn btn-borde btn-sm" (click)="moverSemana(-1)" [disabled]="semana() === 0" aria-label="Semana anterior"><app-icon name="chevron-left" [size]="18" /></button>
+        <span class="rango"><app-icon name="calendar" [size]="16" /> {{ rango() }}</span>
+        <button class="btn btn-borde btn-sm" (click)="moverSemana(1)" [disabled]="semana() === 3" aria-label="Semana siguiente"><app-icon name="chevron-right" [size]="18" /></button>
+        @if (semana() !== 0) {
+          <button class="btn btn-borde-azul btn-sm" (click)="semana.set(0)">Hoy</button>
+        }
+      </div>
+    </div>
+    <div class="resumen">
+      <span><strong>{{ libres() }}</strong> bloques libres</span>
+      <span><strong>{{ data.horasUsadasSemana(dias()[0].fecha) }}/{{ data.limiteSemanal }}</strong> horas usadas esta semana</span>
+    </div>
+  </div>
+
+  @if (recintoActual()?.estado !== 'Disponible') {
+    <div class="aviso"><app-icon name="wrench" [size]="18" /> {{ recintoActual()?.nombre }} esta en {{ recintoActual()?.estado?.toLowerCase() }}. No se puede reservar por ahora.</div>
+  }
+
+  <div class="zona">
+    <div class="card grilla-wrap">
+      <table class="grilla" role="grid">
         <thead>
           <tr>
-            <th>Hora</th>
-            @for (d of dias; track d) {
-              <th>{{ d }}</th>
+            <th class="esquina">Hora</th>
+            @for (d of dias(); track d.fecha) {
+              <th [class.hoy]="esHoy(d.fecha)">
+                <span>{{ d.nombre }}</span>
+                <strong>{{ d.numero }}</strong>
+              </th>
             }
           </tr>
         </thead>
         <tbody>
-          @for (hora of horas; track hora; let f = $index) {
+          @for (fila of grilla(); track $index; let i = $index) {
             <tr>
-              <td class="hora-col">{{ hora }}</td>
-              @for (d of dias; track d; let c = $index) {
-                <td
-                  class="celda"
-                  [class.libre]="grid[f][c].estado === 'libre'"
-                  [class.reservado]="grid[f][c].estado === 'reservado'"
-                  [class.mantenimiento]="grid[f][c].estado === 'mantenimiento'"
-                  [class.mireserva]="grid[f][c].estado === 'mireserva'"
-                  [class.seleccionada]="esSeleccionada(f, c)"
-                  (click)="seleccionar(f, c, grid[f][c])"
-                >
-                  {{ grid[f][c].detalle }}
+              <th class="hora">{{ hora(horas[i]) }}</th>
+              @for (c of fila; track c.fecha) {
+                <td>
+                  <button type="button" class="celda" [class]="'celda ' + c.estado" [class.sel]="esSeleccionada(c)" [class.col-hoy]="esHoy(c.fecha)"
+                    [disabled]="c.estado !== 'libre'" [attr.data-tip]="titulo(c)" [attr.aria-label]="fechaLarga(c.fecha) + ' ' + rangoHora(c.hora) + ': ' + titulo(c)" (click)="elegir(c)">
+                    @if (c.estado === 'mireserva') {
+                      <span class="mi">Mi reserva<small>{{ c.reserva?.estado }}</small></span>
+                    }
+                  </button>
                 </td>
               }
             </tr>
@@ -52,22 +70,64 @@
       </table>
     </div>
 
-    <aside class="leyenda">
-      <div class="card">
-        <h4>Semáforo de Disponibilidad</h4>
-        <div class="leyenda-item"><span class="dot libre"></span> Libre</div>
-        <div class="leyenda-item"><span class="dot reservado"></span> Reservado</div>
-        <div class="leyenda-item"><span class="dot mantenimiento"></span> Mantenimiento</div>
-        <div class="leyenda-item"><span class="dot mireserva"></span> Mi Reserva</div>
+    <aside class="lateral">
+      <div class="card card-pad">
+        <h2 class="lat-titulo">Semaforo de Disponibilidad</h2>
+        <ul class="leyenda">
+          <li><i class="libre"></i> Libre</li>
+          <li><i class="reservado"></i> Reservado</li>
+          <li><i class="mantenimiento"></i> Mantenimiento</li>
+          <li><i class="mireserva"></i> Mi reserva</li>
+          <li><i class="pasado"></i> Horario pasado</li>
+        </ul>
       </div>
-
-      <div class="card">
-        <h4>Acciones</h4>
-        <button class="btn btn-green btn-block" [disabled]="!seleccion()" (click)="proceder()">Proceder a Reserva</button>
-        @if (confirmado()) {
-          <p class="ok">¡Horario reservado con éxito!</p>
+      <div class="card card-pad">
+        <h2 class="lat-titulo">Acciones</h2>
+        @if (seleccion(); as s) {
+          <p class="sel-texto"><strong>{{ recintoActual()?.nombre }}</strong><br />{{ fechaSel() }}<br />{{ rangoHora(s.hora) }}</p>
+          <button class="btn btn-verde btn-block" (click)="modal.set(true)">Proceder a Reserva</button>
+        } @else {
+          <p class="sel-texto suave">Haz click en un bloque verde para elegir tu horario.</p>
+          <button class="btn btn-verde btn-block" disabled>Proceder a Reserva</button>
         }
+        <a class="link-mis" routerLink="/estudiante/mis-reservas">Ver mis reservas <app-icon name="chevron-right" [size]="16" /></a>
       </div>
     </aside>
   </div>
 </div>
+
+<app-modal [abierto]="modal()" [titulo]="creada() ? 'Solicitud enviada' : 'Confirmar reserva'" (cerrar)="cerrarModal()" [ancho]="480">
+  @if (creada()) {
+    <div class="exito">
+      <span class="exito-icono"><app-icon name="check" [size]="34" [stroke]="2.5" /></span>
+      <p>Tu solicitud <strong>{{ creada() }}</strong> fue enviada.</p>
+      <p class="suave">Queda <app-badge texto="Pendiente" /> hasta que la DAE la apruebe. Puedes revisarla en Mis Reservas.</p>
+    </div>
+  } @else if (seleccion(); as s) {
+    @if (recintoActual(); as r) {
+      <div class="resumen-reserva">
+        <img [src]="r.img" [alt]="r.nombre" />
+        <dl class="detalle-lista">
+          <dt>Recinto</dt><dd>{{ r.nombre }}</dd>
+          <dt>Fecha</dt><dd>{{ fechaSel() }}</dd>
+          <dt>Horario</dt><dd>{{ rangoHora(s.hora) }}</dd>
+          <dt>Horas semana</dt><dd>{{ usadas() }} de {{ data.limiteSemanal }} usadas</dd>
+        </dl>
+      </div>
+    }
+    @if (bloqueo()) {
+      <p class="error-box"><app-icon name="alert" [size]="18" /> {{ bloqueo() }}</p>
+    } @else {
+      <p class="suave nota">La reserva queda pendiente hasta que la DAE la apruebe.</p>
+    }
+  }
+  <ng-container pie>
+    @if (creada()) {
+      <button class="btn btn-borde" (click)="cerrarModal()">Seguir reservando</button>
+      <a class="btn btn-verde" routerLink="/estudiante/mis-reservas">Ver Mis Reservas</a>
+    } @else {
+      <button class="btn btn-borde" (click)="cerrarModal()">Cancelar</button>
+      <button class="btn btn-verde" [disabled]="!!bloqueo()" (click)="confirmar()">Confirmar reserva</button>
+    }
+  </ng-container>
+</app-modal>

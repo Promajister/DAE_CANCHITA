@@ -1,28 +1,41 @@
 <div class="login-bg">
-  <div class="login-card">
-    <div class="crest-lg">UTA</div>
+  <div class="contenido">
+    <img src="img/logo-uta.png" alt="Logo Universidad de Tarapaca" class="logo" />
 
-    <form (ngSubmit)="ingresar()">
-      <div class="field">
+    <form class="login-card" (ngSubmit)="ingresar()" novalidate>
+      <h1>Campus Code Solutions</h1>
+      <p class="sub">Reserva de recintos deportivos DAE</p>
+
+      <div class="campo" [class.invalido]="enviado() && errorCorreo()">
         <label for="correo">Correo</label>
-        <input id="correo" type="email" name="correo" placeholder="Ingrese el correo" [(ngModel)]="correo" />
+        <input id="correo" type="email" name="correo" placeholder="Ingrese el correo" autocomplete="username" [(ngModel)]="correo" />
+        @if (enviado() && errorCorreo()) {
+          <span class="error">{{ errorCorreo() }}</span>
+        }
       </div>
 
-      <div class="field">
+      <div class="campo" [class.invalido]="enviado() && errorClave()">
         <label for="contrasena">Contraseña</label>
-        <input id="contrasena" type="password" name="contrasena" placeholder="ingrese la contraseña" [(ngModel)]="contrasena" />
+        <div class="clave">
+          <input id="contrasena" [type]="verClave() ? 'text' : 'password'" name="contrasena" placeholder="Ingrese la contraseña" autocomplete="current-password" [(ngModel)]="contrasena" />
+          <button type="button" class="btn-icono" (click)="verClave.set(!verClave())" [attr.aria-label]="verClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+            <app-icon [name]="verClave() ? 'eye-off' : 'eye'" [size]="18" />
+          </button>
+        </div>
+        @if (enviado() && errorClave()) {
+          <span class="error">{{ errorClave() }}</span>
+        }
       </div>
 
-      <label class="checkbox-row">
+      <label class="check">
         <input type="checkbox" name="esAdmin" [(ngModel)]="esAdmin" />
         Administrador DAE
       </label>
 
-      @if (error()) {
-        <p class="error">{{ error() }}</p>
-      }
-
-      <button type="submit" class="btn btn-dark btn-block">Acceder</button>
+      <button type="submit" class="btn btn-oscuro btn-block acceder" [disabled]="cargando()">
+        {{ cargando() ? 'Ingresando...' : 'Acceder' }}
+      </button>
+      <p class="demo">Prototipo: cualquier correo y contraseña de 4+ caracteres sirve.</p>
     </form>
   </div>
 </div>

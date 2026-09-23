@@ -1,44 +1,65 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RecintoDisponible } from '../../../shared/models';
-import { RECINTOS_DISPONIBLES } from '../../../shared/mock-data';
+import { Router } from '@angular/router';
+import { DataService } from '../../../core/data.service';
+import { Deporte, Recinto } from '../../../shared/models';
+import { Badge } from '../../../shared/badge/badge';
+import { Icon } from '../../../shared/icon/icon';
 
 @Component({
   selector: 'app-estudiante-reservas',
-  imports: [FormsModule],
+  imports: [FormsModule, Badge, Icon],
   templateUrl: './reservas.html',
   styleUrl: './reservas.scss',
 })
 export class Reservas {
-  recintos = RECINTOS_DISPONIBLES;
+  private data = inject(DataService);
+  private router = inject(Router);
+
+  deportes: Deporte[] = ['Futbol', 'Handball', 'Tenis', 'Baloncesto', 'Voleibol'];
+  tipos = ['Exterior', 'Interior'];
+
   busqueda = signal('');
+  selDeportes = signal<Deporte[]>([]);
+  selTipos = signal<string[]>([]);
+  soloDisponibles = signal(false);
 
-  categorias = Array.from(new Set(this.recintos.map((r) => r.categoria)));
-  seleccionadas = signal<Set<string>>(new Set(this.categorias));
+  activos = computed(() => [...this.selDeportes(), ...this.selTipos()]);
 
-  filtrados = computed(() => {
-    const q = this.busqueda().toLowerCase().trim();
-    const activas = this.seleccionadas();
-    return this.recintos.filter(
-      (r) => activas.has(r.categoria) && (!q || r.nombre.toLowerCase().includes(q)),
+  recintos = computed(() => {
+    const q = this.busqueda().trim().toLowerCase();
+    const dep = this.selDeportes();
+    const tip = this.selTipos();
+    return this.data.recintos().filter(
+      (r) =>
+        (!q || `${r.nombre} ${r.deportes.join(' ')}`.toLowerCase().includes(q)) &&
+        (dep.length === 0 || r.deportes.some((d) => dep.includes(d))) &&
+        (tip.length === 0 || tip.some((t) => (t === 'Exterior' ? r.tipo === 'Cancha Exterior' : r.tipo !== 'Cancha Exterior'))) &&
+        (!this.soloDisponibles() || r.estado === 'Disponible'),
     );
   });
 
-  toggleCategoria(cat: string) {
-    const set = new Set(this.seleccionadas());
-    if (set.has(cat)) set.delete(cat);
-    else set.add(cat);
-    this.seleccionadas.set(set);
+  toggleDeporte(d: Deporte) {
+    this.selDeportes.update((l) => (l.includes(d) ? l.filter((x) => x !== d) : [...l, d]));
   }
 
-  estaActiva(cat: string) {
-    return this.seleccionadas().has(cat);
+  toggleTipo(t: string) {
+    this.selTipos.update((l) => (l.includes(t) ? l.filter((x) => x !== t) : [...l, t]));
   }
 
-  reservado = signal<string | null>(null);
+  quitar(f: string) {
+    this.selDeportes.update((l) => l.filter((x) => x !== f));
+    this.selTipos.update((l) => l.filter((x) => x !== f));
+  }
 
-  reservar(r: RecintoDisponible) {
-    if (!r.disponible) return;
-    this.reservado.set(r.nombre);
+  limpiar() {
+    this.selDeportes.set([]);
+    this.selTipos.set([]);
+    this.soloDisponibles.set(false);
+    this.busqueda.set('');
+  }
+
+  reservar(r: Recinto) {
+    this.router.navigate(['/estudiante/disponibilidad'], { queryParams: { recinto: r.id } });
   }
 }

@@ -1,96 +1,10 @@
-.card-grid.two {
-  grid-template-columns: repeat(2, 1fr);
-  margin-bottom: 20px;
-}
-
-@media (max-width: 700px) {
-  .card-grid.two {
-    grid-template-columns: 1fr;
-  }
-}
-
-.ring-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  background: #1c2740;
-  color: #fff;
-}
-
-.ring {
-  width: 130px;
-  height: 130px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px;
-}
-
-.ring-inner {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: #1c2740;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.1rem;
-  font-weight: 700;
-
-  small {
-    font-size: 0.6rem;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    opacity: 0.8;
-  }
-}
-
-.chart-card h4 {
-  font-size: 0.85rem;
-  text-align: center;
-  margin-bottom: 16px;
-  color: var(--color-text-muted);
-}
-
-.bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  height: 160px;
-}
-
-.bar-col {
-  flex: 1;
-  display: flex;
-  align-items: flex-end;
-  height: 100%;
-}
-
-.bar {
-  width: 100%;
-  background: linear-gradient(180deg, #6fd0ff, #2f8fd6);
-  border-radius: 3px 3px 0 0;
-  min-height: 4px;
-}
-
-.bar.alt {
-  background: linear-gradient(180deg, #7fe0d0, #2fb3a6);
-}
-
-.labels {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 6px;
-  font-size: 0.65rem;
-  color: var(--color-text-muted);
-}
-
-.chart-title {
-  text-align: center;
-  font-size: 0.85rem;
-  font-weight: 700;
-  margin-top: 12px;
-}
+.aviso { display: flex; align-items: center; gap: 10px; background: var(--c-rojo-suave); color: var(--c-rojo); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: .9rem; }
+.arriba { display: grid; grid-template-columns: 240px minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; margin-bottom: 18px; }
+.anillo { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.restan { margin: 10px 0 12px; color: var(--c-texto-suave); }
+.restan strong { color: var(--c-texto); font-size: 1.1rem; }
+.fila-rec { display: flex; justify-content: space-between; font-size: .9rem; margin: 12px 0 5px; }
+.cabecera { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.total { font-size: .85rem; color: var(--c-texto-suave); }
+@media (max-width: 1000px) { .arriba { grid-template-columns: 1fr 1fr; } .anillo { grid-row: span 2; } }
+@media (max-width: 640px) { .arriba { grid-template-columns: 1fr; } .anillo { grid-row: auto; } }

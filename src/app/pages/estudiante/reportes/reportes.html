@@ -1,63 +1,97 @@
 <div class="page">
-  <h1 class="page-title">Reporte de Incidencias</h1>
-  <p class="page-subtitle">Formulario para reportar daños o novedades en la infraestructura deportiva</p>
-
-  <div class="layout">
-    <div class="card">
-      <h3>Mis Reportes Anteriores</h3>
-      @for (r of reportes(); track r.id + r.fecha) {
-        <div class="reporte-item">
-          <p><strong>ID {{ r.id }}</strong> | Recinto {{ r.recinto }}</p>
-          <p>Estado: {{ r.estado }}</p>
-          <p>Fecha: {{ r.fecha }}</p>
-        </div>
-      }
-    </div>
-
-    <div class="card">
-      <h3>Nuevo Reporte de Incidencia</h3>
-
-      <div class="field">
-        <label>Usuario/Alumno</label>
-        <input type="text" placeholder="Ej: Pedro Porro" [(ngModel)]="usuario" [ngModelOptions]="{ standalone: true }" />
-      </div>
-
-      <div class="two-cols">
-        <div class="field">
-          <label>Fecha</label>
-          <input type="date" [(ngModel)]="fecha" [ngModelOptions]="{ standalone: true }" />
-        </div>
-        <div class="field">
-          <label>Hora</label>
-          <input type="time" [(ngModel)]="hora" [ngModelOptions]="{ standalone: true }" />
-        </div>
-      </div>
-
-      <div class="field">
-        <label>Recinto / Cancha Afectada</label>
-        <select [(ngModel)]="recintoAfectado" [ngModelOptions]="{ standalone: true }">
-          @for (r of recintos; track r.id) {
-            <option [value]="r.nombre">{{ r.nombre }}</option>
-          }
-        </select>
-      </div>
-
-      <div class="field">
-        <label>Descripcion Detallada</label>
-        <textarea placeholder="Describa detalladamente el problema ocurrido" [(ngModel)]="descripcion" [ngModelOptions]="{ standalone: true }"></textarea>
-      </div>
-
-      <div class="form-footer">
-        <button class="btn btn-outline btn-sm">📎 Subir Evidencia</button>
-        <div class="form-buttons">
-          <button class="btn btn-danger" (click)="cancelar()">Cancelar</button>
-          <button class="btn btn-green" (click)="enviar()">Enviar</button>
-        </div>
-      </div>
-
-      @if (enviado()) {
-        <p class="ok">Reporte enviado correctamente.</p>
-      }
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Reporte de Incidencias</h1>
+      <p class="page-subtitle">Formulario para reportar danos o novedades en la infraestructura deportiva</p>
     </div>
   </div>
+
+  <div class="dos">
+    <section class="card-gris panel">
+      <h2>Mis Reportes Anteriores</h2>
+      <ul class="lista">
+        @for (i of data.misIncidencias(); track i.id) {
+          <li>
+            <button type="button" class="item" (click)="detalle.set(i)">
+              <div class="item-top">
+                <span>ID {{ i.id }} | {{ data.nombreRecinto(i.recintoId) }}</span>
+                <app-badge [texto]="i.estado" />
+              </div>
+              <span class="item-sub">{{ i.descripcion }}</span>
+              <span class="item-sub">Fecha: {{ fechaHora(i.fecha) }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="vacio"><app-icon name="clipboard" [size]="30" /><p>Aun no has enviado reportes</p></li>
+        }
+      </ul>
+    </section>
+
+    <section class="card-gris panel form">
+      <h2>Nuevo Reporte de Incidencia</h2>
+      <form (ngSubmit)="enviar()" novalidate>
+        <div class="campo">
+          <label for="r-user">Usuario/Alumno</label>
+          <input id="r-user" name="nombre" [(ngModel)]="nombre" readonly />
+        </div>
+        <div class="campo" [class.invalido]="enviado() && errores().fecha">
+          <label for="r-fecha">Fecha y Hora</label>
+          <div class="fecha-hora">
+            <input id="r-fecha" type="date" name="fecha" [(ngModel)]="fecha" [max]="hoy" />
+            <input type="time" name="hora" [(ngModel)]="hora" aria-label="Hora" />
+          </div>
+          @if (enviado() && errores().fecha) { <span class="error">{{ errores().fecha }}</span> }
+        </div>
+        <div class="campo" [class.invalido]="enviado() && errores().recinto">
+          <label for="r-rec">Recinto / Cancha Afectada</label>
+          <select id="r-rec" name="recinto" [(ngModel)]="recintoId">
+            <option [ngValue]="null" disabled>Selecciona un recinto</option>
+            @for (r of data.recintos(); track r.id) { <option [ngValue]="r.id">{{ r.nombre }}</option> }
+          </select>
+          @if (enviado() && errores().recinto) { <span class="error">{{ errores().recinto }}</span> }
+        </div>
+        <div class="campo" [class.invalido]="enviado() && errores().descripcion">
+          <label for="r-desc">Descripcion Detallada</label>
+          <textarea id="r-desc" name="descripcion" [(ngModel)]="descripcion" maxlength="400" placeholder="Describa detalladamente el problema ocurrido"></textarea>
+          <span class="ayuda">{{ descripcion.length }}/400</span>
+          @if (enviado() && errores().descripcion) { <span class="error">{{ errores().descripcion }}</span> }
+        </div>
+
+        <div class="pie">
+          <div class="evidencia">
+            <label class="btn btn-borde-azul subir">
+              <app-icon name="clip" [size]="18" /> Subir Evidencia
+              <input type="file" accept="image/*,.pdf" (change)="adjuntar($event)" hidden />
+            </label>
+            @if (archivo()) {
+              <span class="chip">{{ archivo() }}<button type="button" (click)="archivo.set(null)" aria-label="Quitar archivo"><app-icon name="x" [size]="14" /></button></span>
+            }
+          </div>
+          <div class="botones">
+            <button type="submit" class="btn btn-verde">Enviar</button>
+            <button type="button" class="btn btn-rojo" (click)="limpiar()">Cancelar</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </div>
 </div>
+
+<app-modal [abierto]="!!detalle()" [titulo]="'Reporte ' + (detalle()?.id ?? '')" (cerrar)="detalle.set(null)" [ancho]="500">
+  @if (detalle(); as i) {
+    <dl class="detalle-lista">
+      <dt>Recinto</dt><dd>{{ data.nombreRecinto(i.recintoId) }}</dd>
+      <dt>Enviado</dt><dd>{{ fechaHora(i.fecha) }}</dd>
+      <dt>Estado</dt><dd><app-badge [texto]="i.estado" /></dd>
+      <dt>Descripcion</dt><dd>{{ i.descripcion }}</dd>
+      @if (i.evidencia) { <dt>Evidencia</dt><dd>{{ i.evidencia }}</dd> }
+    </dl>
+    <h4 class="seg">Seguimiento</h4>
+    <ol class="historial">
+      @for (h of i.historial; track $index) {
+        <li><app-badge [texto]="h.estado" /><div><p>{{ h.comentario }}</p><small>{{ fechaHora(h.fecha) }}</small></div></li>
+      }
+    </ol>
+  }
+  <ng-container pie><button class="btn btn-oscuro" (click)="detalle.set(null)">Cerrar</button></ng-container>
+</app-modal>

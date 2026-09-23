@@ -1,107 +1,120 @@
 <div class="page">
-  <h1 class="page-title">Gestion Recintos Deportivos</h1>
-
-  <div class="toolbar">
-    <div class="search-input">
-      <input type="text" placeholder="Buscar Recintos" [(ngModel)]="busqueda" [ngModelOptions]="{ standalone: true }" />
-      <span class="icon">🔍</span>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Gestion Recintos Deportivos</h1>
+      <p class="page-subtitle">Administra las canchas y gimnasios disponibles para reserva</p>
     </div>
-    <button class="btn btn-green" (click)="toggleForm()">+ Nuevo Recinto</button>
+    <button class="btn btn-verde" (click)="nuevo()"><app-icon name="plus" [size]="18" /> Nuevo Recinto</button>
   </div>
 
-  @if (mostrarForm()) {
-    <div class="card new-form">
-      <div class="field">
-        <label>Nombre</label>
-        <input type="text" [(ngModel)]="nuevo.nombre" />
-      </div>
-      <div class="field">
-        <label>Tipo</label>
-        <select [(ngModel)]="nuevo.tipo">
-          <option>Cancha Exterior</option>
-          <option>Cancha Interior</option>
-          <option>Gimnasio Interior</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Capacidad</label>
-        <input type="number" [(ngModel)]="nuevo.capacidad" />
-      </div>
-      <div class="form-actions">
-        <button class="btn btn-outline" (click)="toggleForm()">Cancelar</button>
-        <button class="btn btn-green" (click)="agregarRecinto()">Guardar</button>
-      </div>
-    </div>
-  }
-
-  <div class="stat-grid">
-    <div class="stat-card">
-      <span class="stat-icon">🏟️</span>
-      <div>
-        <div class="stat-label">Total de Recintos:</div>
-        <div class="stat-value">{{ total() }}</div>
-      </div>
-    </div>
-    <div class="stat-card">
-      <span class="stat-icon">✅</span>
-      <div>
-        <div class="stat-label">Disponibles:</div>
-        <div class="stat-value">{{ disponibles() }}</div>
-      </div>
-    </div>
-    <div class="stat-card">
-      <span class="stat-icon">⚙️</span>
-      <div>
-        <div class="stat-label">Mantenimiento:</div>
-        <div class="stat-value">{{ mantenimiento() }}</div>
-      </div>
-    </div>
+  <div class="stats">
+    <app-stat-card label="Total de Recintos" [valor]="total()" icon="stadium" />
+    <app-stat-card label="Disponibles" [valor]="disponibles()" icon="check-circle" tono="verde" />
+    <app-stat-card label="Mantenimiento" [valor]="mantencion()" icon="wrench" tono="naranjo" />
+    <app-stat-card label="Bloqueados" [valor]="bloqueados()" icon="lock" tono="rojo" />
   </div>
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Recinto</th>
-          <th>Tipo</th>
-          <th>Capacidad</th>
-          <th>Estado</th>
-          <th>Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (r of filtrados(); track r.id) {
-          <tr>
-            @if (editandoId() === r.id) {
-              <td><input type="text" [(ngModel)]="r.nombre" [ngModelOptions]="{ standalone: true }" /></td>
-              <td><input type="text" [(ngModel)]="r.tipo" [ngModelOptions]="{ standalone: true }" /></td>
-              <td><input type="number" [(ngModel)]="r.capacidad" [ngModelOptions]="{ standalone: true }" /></td>
-            } @else {
-              <td>{{ r.nombre }}</td>
-              <td>{{ r.tipo }}</td>
-              <td>{{ r.capacidad }} personas</td>
-            }
-            <td>
-              <span
-                class="badge"
-                [class.badge-green]="r.estado === 'Disponible'"
-                [class.badge-red]="r.estado === 'Bloqueado'"
-                [class.badge-orange]="r.estado === 'Mantenimiento'"
-              >
-                {{ r.estado }}
-              </span>
-            </td>
-            <td class="row-actions">
-              <button class="btn btn-dark btn-sm" (click)="editar(r)">
-                {{ editandoId() === r.id ? 'Guardar' : 'Editar' }}
-              </button>
-              <button class="btn btn-danger btn-sm" (click)="bloquear(r)">
-                {{ r.estado === 'Bloqueado' ? 'Desbloquear' : 'Bloquear' }}
-              </button>
-            </td>
-          </tr>
+  <div class="card">
+    <div class="toolbar">
+      <div class="buscador">
+        <input type="search" placeholder="Buscar recintos" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" aria-label="Buscar recintos" />
+        <app-icon name="search" [size]="18" />
+      </div>
+      <span class="espacio"></span>
+      <div class="segmentos">
+        @for (e of ['Todos', 'Disponible', 'Mantenimiento', 'Bloqueado']; track e) {
+          <button type="button" [class.activo]="filtroEstado() === e" (click)="filtroEstado.set($any(e))">{{ e }}</button>
         }
-      </tbody>
-    </table>
+      </div>
+    </div>
+    <div class="tabla-wrap">
+      <table class="tabla">
+        <thead>
+          <tr><th>Recinto</th><th>Tipo</th><th>Deportes</th><th>Capacidad</th><th>Estado</th><th>Acciones</th></tr>
+        </thead>
+        <tbody>
+          @for (r of filtrados(); track r.id) {
+            <tr>
+              <td>
+                <div class="celda-recinto">
+                  <img [src]="r.img" [alt]="r.nombre" />
+                  <div><strong>{{ r.nombre }}</strong><div class="suave">{{ r.ubicacion }}</div></div>
+                </div>
+              </td>
+              <td>{{ r.tipo }}</td>
+              <td class="suave">{{ r.deportes.join(', ') }}</td>
+              <td>{{ r.capacidad }} personas</td>
+              <td><app-badge [texto]="r.estado" /></td>
+              <td>
+                <div class="acciones">
+                  <button class="btn btn-oscuro btn-sm" (click)="editar(r)">Editar</button>
+                  @if (r.estado === 'Bloqueado') {
+                    <button class="btn btn-borde-verde btn-sm" (click)="pedirBloqueo(r)">Desbloquear</button>
+                  } @else {
+                    <button class="btn btn-rojo btn-sm" (click)="pedirBloqueo(r)">Bloquear</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6"><div class="vacio"><app-icon name="search" [size]="32" /><p>No hay recintos que coincidan con la busqueda</p></div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
+
+<app-modal [abierto]="abierto()" [titulo]="form.id ? 'Editar recinto' : 'Nuevo recinto'" (cerrar)="abierto.set(false)" [ancho]="560">
+  <form (ngSubmit)="guardar()" id="form-recinto" novalidate>
+    <div class="campo" [class.invalido]="enviado() && errores().nombre">
+      <label for="r-nombre">Nombre</label>
+      <input id="r-nombre" name="nombre" [(ngModel)]="form.nombre" placeholder="Ej: Cancha de Futbol 7" />
+      @if (enviado() && errores().nombre) { <span class="error">{{ errores().nombre }}</span> }
+    </div>
+    <div class="fila-campos">
+      <div class="campo">
+        <label for="r-tipo">Tipo</label>
+        <select id="r-tipo" name="tipo" [(ngModel)]="form.tipo">
+          @for (t of tipos; track t) { <option [value]="t">{{ t }}</option> }
+        </select>
+      </div>
+      <div class="campo" [class.invalido]="enviado() && errores().capacidad">
+        <label for="r-cap">Capacidad (personas)</label>
+        <input id="r-cap" type="number" min="1" name="capacidad" [(ngModel)]="form.capacidad" />
+        @if (enviado() && errores().capacidad) { <span class="error">{{ errores().capacidad }}</span> }
+      </div>
+      <div class="campo">
+        <label for="r-estado">Estado</label>
+        <select id="r-estado" name="estado" [(ngModel)]="form.estado">
+          @for (e of estados; track e) { <option [value]="e">{{ e }}</option> }
+        </select>
+      </div>
+    </div>
+    <div class="campo">
+      <label for="r-ubic">Ubicacion</label>
+      <input id="r-ubic" name="ubicacion" [(ngModel)]="form.ubicacion" placeholder="Ej: Campus Saucache, sector norte" />
+    </div>
+    <div class="campo" [class.invalido]="enviado() && errores().deportes">
+      <label>Deportes</label>
+      <div class="opciones">
+        @for (d of deportes; track d) {
+          <button type="button" class="opcion" [class.sel]="form.deportes.includes(d)" (click)="toggleDeporte(d)">{{ d }}</button>
+        }
+      </div>
+      @if (enviado() && errores().deportes) { <span class="error">{{ errores().deportes }}</span> }
+    </div>
+  </form>
+  <ng-container pie>
+    <button class="btn btn-borde" (click)="abierto.set(false)">Cancelar</button>
+    <button class="btn btn-verde" type="submit" form="form-recinto">{{ form.id ? 'Guardar cambios' : 'Crear recinto' }}</button>
+  </ng-container>
+</app-modal>
+
+<app-modal [abierto]="!!confirmar()" titulo="Bloquear recinto" (cerrar)="confirmar.set(null)" [ancho]="440">
+  <p class="confirmar">¿Seguro que quieres bloquear <strong>{{ confirmar()?.nombre }}</strong>? Los estudiantes no podran reservarlo hasta que lo desbloquees.</p>
+  <ng-container pie>
+    <button class="btn btn-borde" (click)="confirmar.set(null)">Cancelar</button>
+    <button class="btn btn-rojo" (click)="bloquear()">Bloquear</button>
+  </ng-container>
+</app-modal>

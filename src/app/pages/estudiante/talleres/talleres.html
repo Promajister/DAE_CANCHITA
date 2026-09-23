@@ -1,46 +1,96 @@
 <div class="page">
-  <h1 class="page-title">Talleres Deportivos DAE</h1>
-
-  <div class="card form-card">
-    <h3>Inscripcion a Talleres DAE</h3>
-
-    <p class="step-label">1. Informacion del Estudiante</p>
-    <div class="field">
-      <label>Usuario/Alumno</label>
-      <input type="text" placeholder="Ej: Pedro Porro" [(ngModel)]="usuario" [ngModelOptions]="{ standalone: true }" />
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Talleres Deportivos DAE</h1>
+      <p class="page-subtitle">Revisa los cupos disponibles e inscribete en el taller que quieras</p>
     </div>
-    <div class="field">
-      <label>Correo Institucional</label>
-      <input type="email" placeholder="Ej: PedroPorro@campus.cl" [(ngModel)]="correo" [ngModelOptions]="{ standalone: true }" />
-    </div>
+  </div>
 
-    <p class="step-label">2. Selecciona el Taller</p>
-    <div class="field">
-      <label>Taller Deportivo</label>
-      <select [(ngModel)]="tallerSeleccionado" [ngModelOptions]="{ standalone: true }">
-        <option value="" disabled>Selecciona un taller</option>
-        @for (t of talleres; track t.id) {
-          <option [value]="t.nombre">{{ t.nombre }}</option>
-        }
-      </select>
-    </div>
-    <div class="field">
-      <label>Horario</label>
-      <select [(ngModel)]="horario" [ngModelOptions]="{ standalone: true }">
-        <option value="" disabled>Selecciona un Horario Disponible</option>
-        @for (h of horariosDisponibles(); track h) {
-          <option [value]="h">{{ h }}</option>
-        }
-      </select>
-    </div>
-
-    <div class="form-buttons">
-      <button class="btn btn-dark" (click)="enviarInscripcion()">Enviar inscripcion</button>
-      <button class="btn btn-outline" (click)="cancelar()">Cancelar</button>
-    </div>
-
-    @if (enviado()) {
-      <p class="ok">¡Inscripción enviada correctamente!</p>
+  <div class="talleres">
+    @for (t of talleres(); track t.id) {
+      <article class="card taller" [class.lleno]="libres(t) === 0">
+        <div class="t-top">
+          <span class="t-icono"><app-icon name="dumbbell" [size]="22" /></span>
+          @if (inscrito(t)) {
+            <app-badge texto="Inscrito" tipo="azul" />
+          } @else if (libres(t) === 0) {
+            <app-badge texto="Completo" />
+          } @else {
+            <app-badge [texto]="libres(t) + (libres(t) === 1 ? ' cupo' : ' cupos')" tipo="verde" />
+          }
+        </div>
+        <h3>{{ t.nombre }}</h3>
+        <p class="meta">{{ t.jornada }} · Prof. {{ t.profesor }}</p>
+        <p class="meta"><app-icon name="pin" [size]="14" /> {{ data.nombreRecinto(t.recintoId) }}</p>
+        <ul class="secs">
+          @for (s of t.secciones; track s.id) {
+            <li><app-icon name="clock" [size]="14" /> {{ s.dias }}, {{ s.hora }}</li>
+          }
+        </ul>
+        <button class="btn btn-sm" [class.btn-oscuro]="libres(t) > 0" [disabled]="libres(t) === 0 || inscrito(t)" (click)="desdeTarjeta(t)">
+          {{ inscrito(t) ? 'Ya inscrito' : libres(t) === 0 ? 'Sin cupos' : 'Inscribirme' }}
+        </button>
+      </article>
     }
+  </div>
+
+  <div class="abajo">
+    <section class="card-gris formulario" #formulario>
+      <h2>Inscripcion a Talleres DAE</h2>
+      <form (ngSubmit)="enviar()" novalidate>
+        <h3>1. Informacion del Estudiante</h3>
+        <div class="campo" [class.invalido]="enviado() && errores().nombre">
+          <label for="t-nom">Usuario/Alumno</label>
+          <input id="t-nom" name="nombre" [(ngModel)]="nombre" placeholder="Ej: Pedro Porro" />
+          @if (enviado() && errores().nombre) { <span class="error">{{ errores().nombre }}</span> }
+        </div>
+        <div class="campo" [class.invalido]="enviado() && errores().correo">
+          <label for="t-cor">Correo Institucional</label>
+          <input id="t-cor" name="correo" type="email" [(ngModel)]="correo" placeholder="Ej: pedro.porro@campus.cl" />
+          @if (enviado() && errores().correo) { <span class="error">{{ errores().correo }}</span> }
+        </div>
+
+        <h3>2. Selecciona el Taller</h3>
+        <div class="campo" [class.invalido]="enviado() && errores().taller">
+          <label for="t-tal">Taller Deportivo</label>
+          <select id="t-tal" name="taller" [ngModel]="tallerId()" (ngModelChange)="elegirTaller($event)">
+            <option [ngValue]="null" disabled>Selecciona un taller</option>
+            @for (t of talleres(); track t.id) {
+              <option [ngValue]="t.id" [disabled]="libres(t) === 0 || inscrito(t)">{{ t.nombre }}{{ libres(t) === 0 ? ' (sin cupos)' : inscrito(t) ? ' (ya inscrito)' : '' }}</option>
+            }
+          </select>
+          @if (enviado() && errores().taller) { <span class="error">{{ errores().taller }}</span> }
+        </div>
+        <div class="campo" [class.invalido]="enviado() && errores().seccion">
+          <label for="t-hor">Horario</label>
+          <select id="t-hor" name="seccion" [ngModel]="seccionId()" (ngModelChange)="seccionId.set($event)" [disabled]="!taller()">
+            <option value="" disabled>{{ taller() ? 'Selecciona un horario disponible' : 'Primero elige un taller' }}</option>
+            @for (s of secciones(); track s.id) {
+              <option [value]="s.id" [disabled]="s.inscritos >= s.cupos">{{ s.dias }} · {{ s.hora }} ({{ s.cupos - s.inscritos }} cupos)</option>
+            }
+          </select>
+          @if (enviado() && errores().seccion) { <span class="error">{{ errores().seccion }}</span> }
+        </div>
+        <div class="botones">
+          <button type="submit" class="btn btn-oscuro">Enviar inscripcion</button>
+          <button type="button" class="btn btn-oscuro" (click)="limpiar()">Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card card-pad mis">
+      <h2 class="card-title">Mis talleres</h2>
+      @for (m of misTalleres(); track m.taller.id) {
+        <div class="mi-taller">
+          <span class="t-icono"><app-icon name="check" [size]="18" /></span>
+          <div>
+            <strong>{{ m.taller.nombre }}</strong>
+            <p>{{ m.seccion.dias }} · {{ m.seccion.hora }}</p>
+          </div>
+        </div>
+      } @empty {
+        <div class="vacio"><app-icon name="users" [size]="30" /><p>Aun no te inscribes en ningun taller</p></div>
+      }
+    </section>
   </div>
 </div>

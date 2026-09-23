@@ -1,0 +1,18 @@
+.perfil { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; }
+.ficha { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.avatar { width: 84px; height: 84px; border-radius: 50%; background: #eaddff; color: #4f378a; display: grid; place-items: center; font-size: 1.8rem; font-weight: 700; margin-bottom: 10px; }
+.ficha h2 { font-size: 1.3rem; font-weight: 600; }
+.rol { color: var(--c-texto-suave); margin-bottom: 18px; }
+.ficha .detalle-lista { text-align: left; width: 100%; max-width: 440px; }
+.resumen { display: flex; flex-direction: column; gap: 14px; }
+.dato p { color: var(--c-texto-suave); font-size: .88rem; }
+.dato strong { font-size: 1.6rem; }
+.config { max-width: 680px; }
+.opcion { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--c-borde); cursor: pointer; }
+.opcion p { font-size: .85rem; color: var(--c-texto-suave); margin-top: 2px; }
+.switch { appearance: none; width: 44px; height: 24px; border-radius: 999px; background: #cfcad6; position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.switch:checked { background: var(--c-verde); }
+.switch:checked::after { transform: translateX(20px); }
+.guardar { display: flex; justify-content: flex-end; margin-top: 16px; }
+@media (max-width: 760px) { .perfil { grid-template-columns: 1fr; } }

@@ -1,34 +1,34 @@
-<div class="banner">
-  <span>Bienvenido</span>
-  <small>Estudiante</small>
-</div>
+<section class="banner">
+  <div class="banner-texto">
+    <h1>Bienvenido</h1>
+    <p>{{ primerNombre() }}</p>
+  </div>
+</section>
 
 <div class="page">
+  @if (proxima(); as r) {
+    <a class="proxima card" routerLink="mis-reservas">
+      <span class="proxima-icono"><app-icon name="calendar-check" [size]="26" /></span>
+      <div class="proxima-texto">
+        <small>Tu proxima reserva</small>
+        <strong>{{ data.nombreRecinto(r.recintoId) }}</strong>
+        <span>{{ fechaLarga(r.fecha) }} · {{ rangoHora(r.hora) }}</span>
+      </div>
+      <app-badge [texto]="r.estado" />
+      <app-icon name="chevron-right" class="flecha" />
+    </a>
+  }
+
   <h2 class="section-title">Inicio</h2>
-
-  <div class="card-grid">
-    <a class="card link-card" routerLink="/estudiante/eventos">
-      <div class="link-icon">📅</div>
-      <div>
-        <h3>Proximos Eventos</h3>
-        <p>Campeonato Intercarreras</p>
-      </div>
-    </a>
-
-    <a class="card link-card" routerLink="/estudiante/uso">
-      <div class="link-icon">📊</div>
-      <div>
-        <h3>Uso Semanal</h3>
-        <p>Has utilizado 4/6 horas semanales</p>
-      </div>
-    </a>
-
-    <a class="card link-card" routerLink="/estudiante/reservas">
-      <div class="link-icon">📝</div>
-      <div>
-        <h3>Reservar</h3>
-        <p>Reservar infraestructura de la UTA</p>
-      </div>
-    </a>
+  <div class="accesos">
+    @for (c of cards(); track c.ruta) {
+      <a class="acceso card" [routerLink]="c.ruta">
+        <span class="acceso-icono"><app-icon [name]="c.icono" [size]="44" [stroke]="1.6" /></span>
+        <div>
+          <h3>{{ c.titulo }}</h3>
+          <p>{{ c.texto }}</p>
+        </div>
+      </a>
+    }
   </div>
 </div>

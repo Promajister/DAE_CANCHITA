@@ -1,45 +1,67 @@
 <div class="page">
-  <h1 class="page-title">Reserva de Recinto</h1>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Reserva de Recinto</h1>
+      <p class="page-subtitle">Elige un recinto y revisa sus horarios disponibles</p>
+    </div>
+  </div>
 
   <div class="layout">
     <aside class="card filtros">
-      <h3>Filtrar</h3>
-      <div class="tags">
-        @for (cat of categorias; track cat) {
-          @if (estaActiva(cat)) {
-            <span class="tag" (click)="toggleCategoria(cat)">{{ cat }} ✕</span>
-          }
+      <div class="f-cabecera">
+        <h2>Filtrar</h2>
+        @if (activos().length || soloDisponibles()) {
+          <button class="link" (click)="limpiar()">Limpiar</button>
         }
       </div>
-
-      <h4>Infraestructura</h4>
-      @for (cat of categorias; track cat) {
-        <label class="check-row">
-          <input type="checkbox" [checked]="estaActiva(cat)" (change)="toggleCategoria(cat)" />
-          {{ cat }}
-        </label>
+      @if (activos().length) {
+        <div class="chips">
+          @for (f of activos(); track f) {
+            <span class="chip">{{ f }}<button type="button" (click)="quitar(f)" [attr.aria-label]="'Quitar ' + f"><app-icon name="x" [size]="14" /></button></span>
+          }
+        </div>
       }
+
+      <h3>Deporte</h3>
+      @for (d of deportes; track d) {
+        <label class="check"><input type="checkbox" [checked]="selDeportes().includes(d)" (change)="toggleDeporte(d)" /> {{ d }}</label>
+      }
+
+      <h3>Infraestructura</h3>
+      @for (t of tipos; track t) {
+        <label class="check"><input type="checkbox" [checked]="selTipos().includes(t)" (change)="toggleTipo(t)" /> {{ t }}</label>
+      }
+
+      <h3>Estado</h3>
+      <label class="check"><input type="checkbox" [checked]="soloDisponibles()" (change)="soloDisponibles.set(!soloDisponibles())" /> Solo disponibles</label>
     </aside>
 
-    <section class="resultados">
-      <div class="search-input">
-        <input type="text" placeholder="Buscar" [(ngModel)]="busqueda" />
-        <span class="icon">🔍</span>
+    <section>
+      <div class="buscador buscar">
+        <input type="search" placeholder="Buscar" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" aria-label="Buscar recinto" />
+        <app-icon name="search" [size]="18" />
       </div>
 
-      @if (reservado()) {
-        <p class="confirmacion">Reserva creada para "{{ reservado() }}" (pendiente de aprobación).</p>
-      }
-
-      <div class="card-grid">
-        @for (r of filtrados(); track r.id) {
-          <div class="card recinto-card">
-            <div class="thumb"></div>
-            <h4>{{ r.nombre }}</h4>
-            <button class="btn btn-sm" [class.btn-green]="r.disponible" [class.btn-outline]="!r.disponible" [disabled]="!r.disponible" (click)="reservar(r)">
-              {{ r.disponible ? 'Reservar Ahora' : 'Reservar' }}
-            </button>
-          </div>
+      <div class="grilla">
+        @for (r of recintos(); track r.id) {
+          <article class="card recinto" [class.no-disp]="r.estado !== 'Disponible'">
+            <div class="foto">
+              <img [src]="r.img" [alt]="r.nombre" />
+              @if (r.estado !== 'Disponible') {
+                <app-badge class="estado" [texto]="r.estado" />
+              }
+            </div>
+            <div class="info">
+              <h3>{{ r.nombre }}</h3>
+              <p class="meta">{{ r.tipo }} · {{ r.capacidad }} personas</p>
+              <p class="deportes">{{ r.deportes.join(' · ') }}</p>
+              <button class="btn btn-verde btn-reservar" [disabled]="r.estado !== 'Disponible'" (click)="reservar(r)">
+                {{ r.estado === 'Disponible' ? 'Reservar Ahora' : 'Reservar' }}
+              </button>
+            </div>
+          </article>
+        } @empty {
+          <div class="vacio card sin"><app-icon name="search" [size]="36" /><p>No hay recintos con esos filtros</p><button class="btn btn-borde btn-sm" (click)="limpiar()">Limpiar filtros</button></div>
         }
       </div>
     </section>

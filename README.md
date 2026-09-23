@@ -1,8 +1,39 @@
 # DAE_CANCHITA
 
-Prototipo frontend (Angular) de **Campus Code Solutions**: sistema de gestión de recintos deportivos universitarios (reservas, talleres, incidencias y métricas), con vistas para Administrador DAE y Estudiante.
+Prototipo frontend (Angular) de **Campus Code Solutions**: sistema de gestion de recintos deportivos de la UTA (reservas, talleres, incidencias y metricas), con vistas para Administrador DAE y Estudiante. Es solo visual: los datos son simulados y viven en memoria mientras la app esta abierta.
 
-Generado con [Angular CLI](https://github.com/angular/angular-cli) versión 22.1.7.
+## Como correrlo
+
+Requiere Node.js 22.22.3+ o 24.15+.
+
+```bash
+npm install
+ng serve
+```
+
+Abrir `http://localhost:4200/`.
+
+## Acceso de prueba
+
+- Cualquier correo valido y una contraseña de 4 o mas caracteres.
+- Con el check **Administrador DAE** se entra al panel de admin; sin el check, a la vista de estudiante.
+- Cerrar sesion desde el menu del avatar (arriba a la derecha).
+
+## Flujo principal
+
+Estudiante: Reservar -> Reservar Ahora -> Disponibilidad (clic en un bloque verde) -> Confirmar -> Mis Reservas (queda Pendiente).
+Admin: Solicitudes -> Aprobar -> la reserva del estudiante pasa a Confirmada.
+
+## Estructura
+
+```
+src/app/
+  core/       servicios (datos, sesion, avisos), guard por rol y utilidades de fechas
+  shared/     header, pestañas, modal, toast, iconos, graficos, badges, modelos y datos simulados
+  layouts/    layout admin y layout estudiante
+  pages/      login, admin/*, estudiante/*, perfil
+public/img/   logo UTA y fotos de recintos
+```
 
 ## Development server
 

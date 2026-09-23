@@ -1,62 +1,112 @@
 <div class="page">
-  <h1 class="page-title">Gestión de Solicitudes/Reservas</h1>
-  <p class="page-subtitle">Revisa y gestiona las reservas solicitadas por los estudiantes</p>
-
-  <div class="stat-grid">
-    <div class="stat-card">
-      <div>
-        <div class="stat-label">Pendientes:</div>
-        <div class="stat-value">{{ pendientes() }}</div>
-      </div>
-    </div>
-    <div class="stat-card">
-      <div>
-        <div class="stat-label">Aprobadas:</div>
-        <div class="stat-value">{{ aprobadas() }}</div>
-      </div>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Gestion Reservas Deportivas</h1>
+      <p class="page-subtitle">Listado de solicitudes y control de estados de reservas</p>
     </div>
   </div>
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Alumno</th>
-          <th>Recinto</th>
-          <th>Fecha</th>
-          <th>Hora</th>
-          <th>Estado</th>
-          <th>Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (s of solicitudes(); track s.id) {
-          <tr>
-            <td>{{ s.id }}</td>
-            <td>{{ s.alumno }}</td>
-            <td>{{ s.recinto }}</td>
-            <td>{{ s.fecha }}</td>
-            <td>{{ s.hora }}</td>
-            <td>
-              <span
-                class="badge"
-                [class.badge-orange]="s.estado === 'Pendiente'"
-                [class.badge-green]="s.estado === 'Aprobada'"
-                [class.badge-red]="s.estado === 'Rechazada'"
-              >
-                {{ s.estado }}
-              </span>
-            </td>
-            <td class="row-actions">
-              @if (s.estado === 'Pendiente') {
-                <button class="btn btn-green btn-sm" (click)="resolver(s, 'Aprobada')">Aprobar</button>
-                <button class="btn btn-danger btn-sm" (click)="resolver(s, 'Rechazada')">Rechazar</button>
-              }
-            </td>
-          </tr>
+  <div class="stats">
+    <app-stat-card label="Total de Reservas (Hoy)" [valor]="hoyTotal()" icon="calendar" />
+    <app-stat-card label="Reservas Pendientes" [valor]="pendientes()" icon="clipboard" tono="naranjo" />
+    <app-stat-card label="Reservas Confirmadas" [valor]="confirmadas()" icon="check-circle" tono="verde" />
+    <app-stat-card label="Reservas Canceladas" [valor]="canceladas()" icon="x" tono="rojo" />
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="segmentos">
+        @for (f of filtros; track f) {
+          <button type="button" [class.activo]="filtro() === f" (click)="filtro.set(f)">{{ f }}<span class="n">{{ conteo(f) }}</span></button>
         }
-      </tbody>
-    </table>
+      </div>
+      <span class="espacio"></span>
+      <div class="buscador">
+        <input type="search" placeholder="Buscar alumno, RUT o ID" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" />
+        <app-icon name="search" [size]="18" />
+      </div>
+    </div>
+    <div class="tabla-wrap">
+      <table class="tabla">
+        <thead>
+          <tr><th>ID</th><th>Alumno</th><th>RUT</th><th>Recinto solicitado</th><th>Fecha y hora</th><th>Estado</th><th>Acciones</th></tr>
+        </thead>
+        <tbody>
+          @for (r of visibles(); track r.id) {
+            <tr>
+              <td class="suave nowrap">{{ r.id }}</td>
+              <td><strong>{{ r.alumno }}</strong></td>
+              <td class="nowrap">{{ r.rut }}</td>
+              <td>{{ data.nombreRecinto(r.recintoId) }}</td>
+              <td class="nowrap">{{ fechaMedia(r.fecha) }}<div class="suave">{{ rangoHora(r.hora) }}</div></td>
+              <td><app-badge [texto]="r.estado" /></td>
+              <td>
+                <div class="acciones">
+                  <button class="btn btn-borde-verde btn-sm" (click)="detalle.set(r)">Ver detalles</button>
+                  @if (r.estado === 'Pendiente') {
+                    <button class="btn btn-verde btn-sm" (click)="aprobar(r)">Aprobar</button>
+                  }
+                  @if ((r.estado === 'Pendiente' || r.estado === 'Confirmada') && !pasada(r)) {
+                    <button class="btn btn-borde-rojo btn-sm" (click)="pedirCancelar(r)">Cancelar</button>
+                  }
+                  @if (r.estado === 'Cancelada' && !pasada(r)) {
+                    <button class="btn btn-borde-rojo btn-sm" (click)="restaurar(r)">Restaurar</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7"><div class="vacio"><app-icon name="calendar" [size]="32" /><p>No hay reservas con este filtro</p></div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="paginacion">
+      <span>{{ filtradas().length }} reservas · pagina {{ pagina() + 1 }} de {{ paginas() }}</span>
+      <div>
+        <button class="btn btn-borde btn-sm" [disabled]="pagina() === 0" (click)="pagina.set(pagina() - 1)"><app-icon name="chevron-left" [size]="16" /></button>
+        <button class="btn btn-borde btn-sm" [disabled]="pagina() >= paginas() - 1" (click)="pagina.set(pagina() + 1)"><app-icon name="chevron-right" [size]="16" /></button>
+      </div>
+    </div>
   </div>
 </div>
+
+<app-modal [abierto]="!!detalle()" [titulo]="'Reserva ' + (detalle()?.id ?? '')" (cerrar)="detalle.set(null)" [ancho]="520">
+  @if (detalle(); as r) {
+    @if (data.recinto(r.recintoId); as rec) {
+      <img class="foto" [src]="rec.img" [alt]="rec.nombre" />
+    }
+    <dl class="detalle-lista">
+      <dt>Alumno</dt><dd>{{ r.alumno }}</dd>
+      <dt>RUT</dt><dd>{{ r.rut }}</dd>
+      <dt>Recinto</dt><dd>{{ data.nombreRecinto(r.recintoId) }}</dd>
+      <dt>Fecha</dt><dd>{{ fechaLarga(r.fecha) }}</dd>
+      <dt>Horario</dt><dd>{{ rangoHora(r.hora) }}</dd>
+      <dt>Estado</dt><dd><app-badge [texto]="r.estado" /></dd>
+      @if (r.motivo) { <dt>Motivo</dt><dd>{{ r.motivo }}</dd> }
+    </dl>
+  }
+  <ng-container pie>
+    @if (detalle(); as r) {
+      @if (r.estado === 'Pendiente') {
+        <button class="btn btn-borde-rojo" (click)="pedirCancelar(r)">Rechazar</button>
+        <button class="btn btn-verde" (click)="aprobar(r)">Aprobar</button>
+      } @else {
+        <button class="btn btn-oscuro" (click)="detalle.set(null)">Cerrar</button>
+      }
+    }
+  </ng-container>
+</app-modal>
+
+<app-modal [abierto]="!!cancelar()" [titulo]="'Cancelar reserva ' + (cancelar()?.id ?? '')" (cerrar)="cancelar.set(null)" [ancho]="460">
+  <p class="texto-modal">Se avisara a <strong>{{ cancelar()?.alumno }}</strong> que su reserva fue cancelada.</p>
+  <div class="campo" [class.invalido]="enviado() && !motivo.trim()">
+    <label for="motivo">Motivo</label>
+    <textarea id="motivo" [(ngModel)]="motivo" placeholder="Ej: Recinto ocupado por evento institucional"></textarea>
+    @if (enviado() && !motivo.trim()) { <span class="error">Ingresa el motivo de la cancelacion</span> }
+  </div>
+  <ng-container pie>
+    <button class="btn btn-borde" (click)="cancelar.set(null)">Volver</button>
+    <button class="btn btn-rojo" (click)="confirmarCancelar()">Cancelar reserva</button>
+  </ng-container>
+</app-modal>

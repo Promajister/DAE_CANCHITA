@@ -1,62 +1,103 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Recinto } from '../../../shared/models';
-import { RECINTOS } from '../../../shared/mock-data';
+import { DataService } from '../../../core/data.service';
+import { ToastService } from '../../../core/toast.service';
+import { Deporte, EstadoRecinto, Recinto, TipoRecinto } from '../../../shared/models';
+import { StatCard } from '../../../shared/stat-card/stat-card';
+import { Badge } from '../../../shared/badge/badge';
+import { Modal } from '../../../shared/modal/modal';
+import { Icon } from '../../../shared/icon/icon';
+
+type Form = { id?: number; nombre: string; tipo: TipoRecinto; capacidad: number | null; estado: EstadoRecinto; deportes: Deporte[]; ubicacion: string; img: string };
 
 @Component({
   selector: 'app-admin-recintos',
-  imports: [FormsModule],
+  imports: [FormsModule, StatCard, Badge, Modal, Icon],
   templateUrl: './recintos.html',
   styleUrl: './recintos.scss',
 })
 export class Recintos {
-  recintos = signal<Recinto[]>([...RECINTOS]);
+  private data = inject(DataService);
+  private toast = inject(ToastService);
+
+  tipos: TipoRecinto[] = ['Cancha Exterior', 'Cancha Interior', 'Gimnasio Interior'];
+  estados: EstadoRecinto[] = ['Disponible', 'Mantenimiento', 'Bloqueado'];
+  deportes: Deporte[] = ['Futbol', 'Handball', 'Tenis', 'Baloncesto', 'Voleibol', 'Yoga', 'Crossfit', 'Gimnasia'];
+
   busqueda = signal('');
-  mostrarForm = signal(false);
-  editandoId = signal<number | null>(null);
+  filtroEstado = signal<'Todos' | EstadoRecinto>('Todos');
 
-  nuevo: Partial<Recinto> = { nombre: '', tipo: 'Cancha Exterior', capacidad: 10 };
-
-  filtrados = computed(() => {
-    const q = this.busqueda().toLowerCase().trim();
-    if (!q) return this.recintos();
-    return this.recintos().filter((r) => r.nombre.toLowerCase().includes(q));
-  });
-
+  recintos = this.data.recintos;
   total = computed(() => this.recintos().length);
   disponibles = computed(() => this.recintos().filter((r) => r.estado === 'Disponible').length);
-  mantenimiento = computed(() => this.recintos().filter((r) => r.estado === 'Mantenimiento').length);
+  mantencion = computed(() => this.recintos().filter((r) => r.estado === 'Mantenimiento').length);
+  bloqueados = computed(() => this.recintos().filter((r) => r.estado === 'Bloqueado').length);
 
-  toggleForm() {
-    this.mostrarForm.update((v) => !v);
+  filtrados = computed(() => {
+    const q = this.busqueda().trim().toLowerCase();
+    const e = this.filtroEstado();
+    return this.recintos().filter(
+      (r) => (e === 'Todos' || r.estado === e) && (!q || `${r.nombre} ${r.tipo} ${r.deportes.join(' ')}`.toLowerCase().includes(q)),
+    );
+  });
+
+  abierto = signal(false);
+  enviado = signal(false);
+  form: Form = this.vacio();
+  confirmar = signal<Recinto | null>(null);
+
+  vacio(): Form {
+    return { nombre: '', tipo: 'Cancha Exterior', capacidad: null, estado: 'Disponible', deportes: [], ubicacion: '', img: 'img/recintos/cancha-futbol.jpg' };
   }
 
-  agregarRecinto() {
-    if (!this.nuevo.nombre) return;
-    const id = Math.max(0, ...this.recintos().map((r) => r.id)) + 1;
-    this.recintos.update((list) => [
-      ...list,
-      {
-        id,
-        nombre: this.nuevo.nombre!,
-        tipo: this.nuevo.tipo || 'Cancha Exterior',
-        capacidad: Number(this.nuevo.capacidad) || 0,
-        estado: 'Disponible',
-      },
-    ]);
-    this.nuevo = { nombre: '', tipo: 'Cancha Exterior', capacidad: 10 };
-    this.mostrarForm.set(false);
+  nuevo() {
+    this.form = this.vacio();
+    this.enviado.set(false);
+    this.abierto.set(true);
   }
 
   editar(r: Recinto) {
-    this.editandoId.set(this.editandoId() === r.id ? null : r.id);
+    this.form = { ...r, deportes: [...r.deportes] };
+    this.enviado.set(false);
+    this.abierto.set(true);
   }
 
-  bloquear(r: Recinto) {
-    this.recintos.update((list) =>
-      list.map((x) =>
-        x.id === r.id ? { ...x, estado: x.estado === 'Bloqueado' ? 'Disponible' : 'Bloqueado' } : x,
-      ),
-    );
+  toggleDeporte(d: Deporte) {
+    this.form.deportes = this.form.deportes.includes(d) ? this.form.deportes.filter((x) => x !== d) : [...this.form.deportes, d];
+  }
+
+  errores() {
+    return {
+      nombre: !this.form.nombre.trim() ? 'Ingresa un nombre' : '',
+      capacidad: !this.form.capacidad || this.form.capacidad < 1 ? 'Ingresa una capacidad mayor a 0' : '',
+      deportes: this.form.deportes.length === 0 ? 'Selecciona al menos un deporte' : '',
+    };
+  }
+
+  guardar() {
+    this.enviado.set(true);
+    const e = this.errores();
+    if (e.nombre || e.capacidad || e.deportes) return;
+    const esNuevo = !this.form.id;
+    this.data.guardarRecinto({ ...this.form, nombre: this.form.nombre.trim(), capacidad: this.form.capacidad! });
+    this.abierto.set(false);
+    this.toast.mostrar(esNuevo ? `Recinto "${this.form.nombre}" creado` : `Cambios guardados en "${this.form.nombre}"`);
+  }
+
+  pedirBloqueo(r: Recinto) {
+    if (r.estado === 'Bloqueado') {
+      this.data.cambiarEstadoRecinto(r.id, 'Disponible');
+      this.toast.mostrar(`${r.nombre} vuelve a estar disponible`);
+    } else {
+      this.confirmar.set(r);
+    }
+  }
+
+  bloquear() {
+    const r = this.confirmar();
+    if (!r) return;
+    this.data.cambiarEstadoRecinto(r.id, 'Bloqueado');
+    this.confirmar.set(null);
+    this.toast.mostrar(`${r.nombre} fue bloqueado para reservas`, 'info');
   }
 }

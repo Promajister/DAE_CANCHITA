@@ -1,55 +1,49 @@
 <div class="page">
-  <h1 class="page-title">Uso Semanal/Mensual</h1>
-
-  <div class="card-grid two">
-    <div class="card ring-card">
-      <div class="ring" [style.background]="'conic-gradient(#e0a24a ' + porcentaje(anilloFutbol.usadas, anilloFutbol.total) + '%, #2b3550 0)'">
-        <div class="ring-inner">{{ anilloFutbol.usadas }}/{{ anilloFutbol.total }}<small>RESTANTE</small></div>
-      </div>
-      <h4>Canchas de Futbol</h4>
-    </div>
-
-    <div class="card ring-card">
-      <div class="ring" [style.background]="'conic-gradient(#e0a24a ' + porcentaje(anilloHandball.usadas, anilloHandball.total) + '%, #2b3550 0)'">
-        <div class="ring-inner">{{ anilloHandball.usadas }}/{{ anilloHandball.total }}<small>RESTANTE</small></div>
-      </div>
-      <h4>Canchas de Handball</h4>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Uso Semanal/Mensual</h1>
+      <p class="page-subtitle">Tus horas de uso de recintos deportivos</p>
     </div>
   </div>
 
-  <div class="card-grid two">
-    <div class="card chart-card">
-      <h4>Grafico Mensual de Horas Utilizadas</h4>
-      <div class="bars">
-        @for (v of anual; track $index) {
-          <div class="bar-col">
-            <div class="bar" [style.height.%]="(v / maxAnual) * 100"></div>
-          </div>
-        }
-      </div>
-      <div class="labels">
-        @for (m of meses; track m) {
-          <span>{{ m }}</span>
-        }
-      </div>
-      <p class="chart-title">Analisis de los ultimos 12 meses</p>
+  @if (restantes() === 0) {
+    <div class="aviso"><app-icon name="alert" [size]="18" /> Llegaste al limite de {{ limite }} horas esta semana. Podras reservar de nuevo el proximo lunes.</div>
+  }
+
+  <div class="arriba">
+    <div class="card card-pad anillo">
+      <h2 class="card-title">Horas esta semana</h2>
+      <app-ring [valor]="usadas()" [maximo]="limite" [texto]="usadas() + '/' + limite" sub="horas usadas" [color]="restantes() === 0 ? '#CC1F1F' : '#1558B1'" />
+      <p class="restan"><strong>{{ restantes() }}</strong> {{ restantes() === 1 ? 'hora restante' : 'horas restantes' }}</p>
+      @if (restantes() > 0) {
+        <a class="btn btn-verde btn-sm" routerLink="/estudiante/reservas">Reservar</a>
+      }
     </div>
 
-    <div class="card chart-card">
-      <h4>Desglose Semanal de Horas</h4>
-      <div class="bars">
-        @for (v of semanal; track $index) {
-          <div class="bar-col">
-            <div class="bar alt" [style.height.%]="(v / maxSemanal) * 100"></div>
-          </div>
-        }
-      </div>
-      <div class="labels">
-        @for (d of diasSemana; track d) {
-          <span>{{ d.slice(0, 3) }}</span>
-        }
-      </div>
-      <p class="chart-title">Analisis Semanal</p>
+    <div class="card card-pad">
+      <h2 class="card-title">Desglose semanal de horas</h2>
+      <app-bar-chart [datos]="semana()" [maximo]="3" [alto]="200" unidad=" h" color="#2E86DE" titulo="Horas por dia" />
     </div>
+
+    <div class="card card-pad">
+      <h2 class="card-title">Por recinto (semana)</h2>
+      @for (d of porDeporte(); track d.nombre) {
+        <div class="fila-rec">
+          <span>{{ d.nombre }}</span>
+          <strong>{{ d.horas }} h</strong>
+        </div>
+        <div class="barra"><span [style.width.%]="(d.horas / limite) * 100"></span></div>
+      } @empty {
+        <div class="vacio"><app-icon name="hourglass" [size]="30" /><p>Sin horas usadas esta semana</p></div>
+      }
+    </div>
+  </div>
+
+  <div class="card card-pad">
+    <div class="cabecera">
+      <h2 class="card-title">Grafico mensual de horas utilizadas</h2>
+      <span class="total">{{ totalAnual() }} horas en el ano</span>
+    </div>
+    <app-bar-chart [datos]="mensual()" unidad=" h" color="#5AA9E6" [alto]="260" titulo="Horas por mes" />
   </div>
 </div>

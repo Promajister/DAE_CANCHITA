@@ -1,0 +1,17 @@
+:host { display: block; }
+.chart { display: block; overflow: visible; }
+.grid { stroke: #e6e3ec; stroke-width: 1; }
+.eje { font-size: 11px; fill: #6b6f76; }
+.valor { font-size: 11px; font-weight: 600; fill: #3c4043; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; font-size: .8rem; color: var(--c-texto-suave); margin-bottom: 6px; }
+.leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.gauge { width: 100%; max-width: 150px; display: block; margin: 0 auto; }
+.g-fondo { fill: none; stroke: #e2e2e8; stroke-width: 14; }
+.g-valor { fill: none; stroke: #1b3d8f; stroke-width: 14; transition: stroke-dashoffset .6s ease; }
+.g-texto { font-size: 15px; font-weight: 700; fill: #202124; }
+.ring { width: 100%; max-width: 170px; display: block; margin: 0 auto; }
+.r-fondo { fill: none; stroke: #e8e6ee; stroke-width: 12; }
+.r-valor { fill: none; stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset .6s ease; }
+.r-texto { font-size: 22px; font-weight: 700; fill: #202124; }
+.r-sub { font-size: 8.5px; fill: #6b6f76; letter-spacing: .02em; }

@@ -1,58 +1,21 @@
-.ranking {
-  margin: 4px 0 0;
-  padding-left: 18px;
-  font-size: 0.85rem;
-}
-
-.mini-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  height: 40px;
-  margin-top: 6px;
-}
-
-.mini-bar {
-  flex: 1;
-  background: linear-gradient(180deg, #6fd0ff, #ff9f6f);
-  border-radius: 3px 3px 0 0;
-  min-height: 4px;
-}
-
-.detalle-card {
-  border: 1.5px solid #8e6ee0;
-}
-
-.detalle-card h3 {
-  margin-bottom: 18px;
-}
-
-.week-bars {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 24px;
-  padding: 0 4px;
-}
-
-.day-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  flex: 1;
-  font-size: 0.78rem;
-  color: var(--color-text-muted);
-}
-
-.day-bar {
-  width: 100%;
-  max-width: 40px;
-  border-radius: 4px 4px 0 0;
-  background: linear-gradient(180deg, #3f7fd6 0%, #e0603f 33%, #e8b23f 66%, #9a9a9a 100%);
-}
-
-.table-wrap.flat {
-  box-shadow: none;
-  border: 1px solid var(--color-border);
-}
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.kpi { padding: 16px 18px; display: flex; flex-direction: column; }
+.kpi-titulo { font-size: .95rem; font-weight: 500; margin-bottom: 10px; }
+.kpi-fila { display: flex; justify-content: space-between; align-items: center; flex: 1; }
+.kpi-num { font-size: 2.2rem; font-weight: 700; }
+.kpi-sub { font-size: .8rem; color: var(--c-texto-suave); margin-top: 6px; }
+.sube { color: var(--c-verde); font-weight: 600; }
+.top { margin: 0; padding-left: 20px; font-size: .92rem; font-weight: 600; }
+.top li { margin-bottom: 6px; }
+.top li span { font-weight: 500; }
+.top li strong { margin-left: 6px; color: var(--c-azul); }
+.cabecera { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.total { font-size: .85rem; color: var(--c-texto-suave); }
+.tabla-metricas { margin-top: 18px; border-top: 1px solid var(--c-borde); }
+.col-uso { min-width: 140px; }
+.col-uso span { font-weight: 600; font-size: .9rem; }
+.col-uso .barra { margin-top: 4px; }
+.tend { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--c-verde); }
+.tend.baja { color: var(--c-rojo); }
+@media (max-width: 1000px) { .kpis { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .kpis { grid-template-columns: 1fr; } }

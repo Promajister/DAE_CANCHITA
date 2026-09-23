@@ -1,22 +1,37 @@
 <header class="app-header">
-  <a class="brand" [routerLink]="homeLink">
-    <span class="crest">UTA</span>
+  <a class="brand" [routerLink]="homeLink()">
+    <img src="img/logo-uta.png" alt="Logo Universidad de Tarapaca" class="logo" />
     <span class="brand-name">Campus Code Solutions</span>
   </a>
 
   <div class="actions">
-    @if (role === 'Admin') {
-      <svg class="bell" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-      </svg>
+    @if (role() === 'Admin') {
+      <a class="bell" routerLink="/admin/solicitudes" title="Pendientes por revisar">
+        <app-icon name="bell" [size]="22" />
+        @if (pendientes() > 0) {
+          <span class="dot">{{ pendientes() }}</span>
+        }
+      </a>
     }
-    <span class="role-label">{{ role }}</span>
-    <span class="avatar">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="12" cy="8" r="4" />
-        <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
-      </svg>
-    </span>
+    <span class="role-label">{{ role() }}</span>
+    <div class="menu-wrap">
+      <button type="button" class="avatar" (click)="toggle($event)" [attr.aria-expanded]="abierto()" aria-label="Menu de usuario">
+        <app-icon name="user" [size]="22" />
+      </button>
+      @if (abierto()) {
+        <div class="menu" (click)="$event.stopPropagation()">
+          <div class="menu-user">
+            <strong>{{ usuario()?.nombre }}</strong>
+            <small>{{ usuario()?.correo }}</small>
+          </div>
+          <a [routerLink]="base() + '/perfil'" (click)="abierto.set(false)"><app-icon name="user" [size]="18" /> Perfil</a>
+          @if (role() === 'Estudiante') {
+            <a routerLink="/estudiante/mis-reservas" (click)="abierto.set(false)"><app-icon name="calendar-check" [size]="18" /> Mis reservas</a>
+          }
+          <a [routerLink]="base() + '/perfil'" [queryParams]="{ tab: 'config' }" (click)="abierto.set(false)"><app-icon name="settings" [size]="18" /> Configuraciones</a>
+          <button type="button" class="salir" (click)="salir()"><app-icon name="logout" [size]="18" /> Cerrar sesion</button>
+        </div>
+      }
+    </div>
   </div>
 </header>

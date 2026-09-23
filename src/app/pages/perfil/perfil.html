@@ -1,0 +1,52 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ vista() === 'config' ? 'Configuraciones' : 'Mi Perfil' }}</h1>
+      <p class="page-subtitle">{{ vista() === 'config' ? 'Elige como quieres recibir avisos del sistema' : 'Datos de tu cuenta en Campus Code Solutions' }}</p>
+    </div>
+    <div class="segmentos">
+      <button type="button" [class.activo]="vista() === 'perfil'" (click)="cambiar('perfil')">Perfil</button>
+      <button type="button" [class.activo]="vista() === 'config'" (click)="cambiar('config')">Configuraciones</button>
+    </div>
+  </div>
+
+  @if (vista() === 'perfil') {
+    <div class="perfil">
+      <section class="card card-pad ficha">
+        <span class="avatar">{{ iniciales() }}</span>
+        <h2>{{ usuario()?.nombre }}</h2>
+        <p class="rol">{{ esAdmin() ? 'Administrador DAE' : 'Estudiante' }}</p>
+        <dl class="detalle-lista">
+          <dt>RUT</dt><dd>{{ usuario()?.rut }}</dd>
+          <dt>Correo</dt><dd>{{ usuario()?.correo }}</dd>
+          @if (usuario()?.carrera) { <dt>Carrera</dt><dd>{{ usuario()?.carrera }}</dd> }
+          <dt>Sede</dt><dd>Campus Saucache, Arica</dd>
+        </dl>
+      </section>
+      <section class="resumen">
+        @for (r of resumen(); track r.label) {
+          <div class="card card-pad dato">
+            <p>{{ r.label }}</p>
+            <strong>{{ r.valor }}</strong>
+          </div>
+        }
+      </section>
+    </div>
+  } @else {
+    <section class="card card-pad config">
+      <label class="opcion">
+        <div><strong>Avisos por correo</strong><p>Recibe un correo cuando tu reserva sea aprobada o cancelada</p></div>
+        <input type="checkbox" class="switch" [checked]="config().correo" (change)="set('correo', $any($event.target).checked)" />
+      </label>
+      <label class="opcion">
+        <div><strong>Recordatorio antes de la reserva</strong><p>Te avisamos 1 hora antes de tu horario</p></div>
+        <input type="checkbox" class="switch" [checked]="config().recordatorio" (change)="set('recordatorio', $any($event.target).checked)" />
+      </label>
+      <label class="opcion">
+        <div><strong>Resumen semanal</strong><p>Un correo cada lunes con tus horas disponibles y eventos</p></div>
+        <input type="checkbox" class="switch" [checked]="config().resumen" (change)="set('resumen', $any($event.target).checked)" />
+      </label>
+      <div class="guardar"><button class="btn btn-verde" (click)="guardar()">Guardar cambios</button></div>
+    </section>
+  }
+</div>

@@ -1,13 +1,53 @@
 <div class="page">
-  <h1 class="page-title">Proximos Eventos</h1>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Proximos Eventos</h1>
+      <p class="page-subtitle">Campeonatos, clases abiertas y actividades deportivas de la UTA</p>
+    </div>
+    <div class="segmentos">
+      @for (d of deportes(); track d) {
+        <button type="button" [class.activo]="filtro() === d" (click)="filtro.set(d)">{{ d }}</button>
+      }
+    </div>
+  </div>
 
-  <div class="card-grid">
-    @for (e of eventos; track e.id) {
-      <div class="card evento-card">
-        <div class="thumb"></div>
-        <h4>{{ e.titulo }}</h4>
-        <p>{{ e.descripcion }}</p>
-      </div>
+  <div class="eventos">
+    @for (e of eventos(); track e.id) {
+      <article class="card evento" (click)="detalle.set(e)" (keydown.enter)="detalle.set(e)" tabindex="0">
+        <div class="foto">
+          <img [src]="e.img" [alt]="e.titulo" />
+          <span class="fecha"><strong>{{ dia(e.fecha) }}</strong>{{ mes(e.fecha) }}</span>
+        </div>
+        <div class="info">
+          <h3>{{ e.titulo }}</h3>
+          <p class="desc">{{ e.descripcion }}</p>
+          <p class="meta"><app-icon name="pin" [size]="14" /> {{ e.lugar }}</p>
+          <p class="meta faltan"><app-icon name="clock" [size]="14" /> {{ faltan(e.fecha) }}</p>
+        </div>
+        @if (interesa(e)) { <span class="marca" title="Te interesa"><app-icon name="star" [size]="16" /></span> }
+      </article>
+    } @empty {
+      <div class="vacio card"><app-icon name="calendar" [size]="32" /><p>No hay eventos de este deporte</p></div>
     }
   </div>
 </div>
+
+<app-modal [abierto]="!!detalle()" [titulo]="detalle()?.titulo ?? ''" (cerrar)="detalle.set(null)" [ancho]="520">
+  @if (detalle(); as e) {
+    <img class="foto-modal" [src]="e.img" [alt]="e.titulo" />
+    <dl class="detalle-lista">
+      <dt>Fecha</dt><dd>{{ fechaLarga(e.fecha) }} ({{ faltan(e.fecha) }})</dd>
+      <dt>Lugar</dt><dd>{{ e.lugar }}</dd>
+      <dt>Deporte</dt><dd>{{ e.deporte }}</dd>
+    </dl>
+    <p class="texto">{{ e.descripcion }}</p>
+  }
+  <ng-container pie>
+    <button class="btn btn-borde" (click)="detalle.set(null)">Cerrar</button>
+    @if (detalle(); as e) {
+      <button class="btn" [class.btn-verde]="!interesa(e)" [class.btn-borde-verde]="interesa(e)" (click)="toggle(e)">
+        <app-icon name="star" [size]="18" /> {{ interesa(e) ? 'Me interesa (quitar)' : 'Me interesa' }}
+      </button>
+    }
+  </ng-container>
+</app-modal>

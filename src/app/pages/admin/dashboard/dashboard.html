@@ -1,13 +1,21 @@
 <div class="page">
-  <div class="dashboard-grid">
-    @for (card of cards; track card.ruta) {
-      <div class="card dash-card">
-        <h3>{{ card.titulo }}</h3>
-        <div class="dash-card-footer">
-          <a class="btn btn-primary btn-sm" [routerLink]="card.ruta">Ingresar</a>
-          <span class="dash-icon">{{ card.icono }}</span>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Hola, {{ usuario()?.nombre }}</h1>
+      <p class="page-subtitle">{{ hoy }} · Panel de administracion de recintos deportivos</p>
+    </div>
+  </div>
+
+  <div class="tablero">
+    @for (c of cards(); track c.ruta) {
+      <a class="tarjeta" [class.grande]="c.grande" [routerLink]="c.ruta">
+        <div class="texto">
+          <h2>{{ c.titulo }}</h2>
+          <span class="chip-estado">{{ c.chip }}</span>
         </div>
-      </div>
+        <span class="btn btn-primario btn-sm ingresar">Ingresar</span>
+        <app-icon class="ilustracion" [name]="c.icono" [size]="c.grande ? 92 : 78" [stroke]="1.4" />
+      </a>
     }
   </div>
 </div>

@@ -1,0 +1,84 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Mis Reservas</h1>
+      <p class="page-subtitle">Revisa el estado de tus reservas o cancela las que no vas a usar</p>
+    </div>
+    <a class="btn btn-verde" routerLink="/estudiante/reservas"><app-icon name="plus" [size]="18" /> Nueva reserva</a>
+  </div>
+
+  <div class="dos">
+    <section class="card-gris panel">
+      <div class="panel-cabecera">
+        <h2>Reservas</h2>
+        <div class="segmentos">
+          <button type="button" [class.activo]="filtro() === 'Activas'" (click)="cambiarFiltro('Activas')">Activas<span class="n">{{ activas().length }}</span></button>
+          <button type="button" [class.activo]="filtro() === 'Historial'" (click)="cambiarFiltro('Historial')">Historial<span class="n">{{ historial().length }}</span></button>
+        </div>
+      </div>
+      <ul class="lista">
+        @for (r of lista(); track r.id) {
+          <li>
+            <button type="button" class="item" [class.sel]="seleccionada()?.id === r.id" (click)="elegir(r)">
+              <div class="item-top">
+                <span>ID {{ r.id }} | {{ data.nombreRecinto(r.recintoId) }}</span>
+                <app-badge [texto]="etiqueta(r)" [tipo]="etiqueta(r) === 'Activa' ? 'verde' : undefined" />
+              </div>
+              <span class="item-sub">Fecha: {{ fechaCorta(r.fecha) }} · Hora: {{ rangoHora(r.hora) }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="vacio">
+            <app-icon name="calendar" [size]="32" />
+            <p>{{ filtro() === 'Activas' ? 'No tienes reservas activas' : 'Aun no tienes historial' }}</p>
+            @if (filtro() === 'Activas') { <a class="btn btn-verde btn-sm" routerLink="/estudiante/reservas">Reservar ahora</a> }
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="card-gris panel detalle">
+      @if (seleccionada(); as r) {
+        <h2>ID {{ r.id }} | {{ data.nombreRecinto(r.recintoId) }}</h2>
+        <p class="label">Recinto</p>
+        <div class="recinto">
+          @if (data.recinto(r.recintoId); as rec) {
+            <img [src]="rec.img" [alt]="rec.nombre" />
+          }
+          <div class="datos">
+            <p>{{ data.nombreRecinto(r.recintoId) }}</p>
+            <p>Hora: {{ rangoHora(r.hora) }}</p>
+            <p>Fecha: {{ fechaLarga(r.fecha) }}</p>
+            <p>Estado: <app-badge [texto]="etiqueta(r)" [tipo]="etiqueta(r) === 'Activa' ? 'verde' : undefined" /></p>
+            <a class="btn btn-verde btn-sm" [routerLink]="'/estudiante/disponibilidad'" [queryParams]="{ recinto: r.recintoId }">Ver disponibilidad</a>
+          </div>
+        </div>
+
+        @if (esActiva(r)) {
+          <div class="campo cancelar" [class.invalido]="enviado() && !motivo.trim()">
+            <label for="motivo">Descripcion detallada</label>
+            <textarea id="motivo" [(ngModel)]="motivo" placeholder="Describa detalladamente la razon de su cancelacion"></textarea>
+            @if (enviado() && !motivo.trim()) { <span class="error">Cuentanos por que cancelas la reserva</span> }
+          </div>
+          <div class="acciones-det">
+            <button class="btn btn-rojo" (click)="pedirCancelar()">Cancelar Reserva</button>
+          </div>
+        } @else if (r.motivo) {
+          <div class="motivo"><strong>Motivo de cancelacion:</strong> {{ r.motivo }}</div>
+        } @else if (r.estado === 'Finalizada') {
+          <div class="motivo ok"><app-icon name="check-circle" [size]="18" /> Reserva utilizada</div>
+        }
+      } @else {
+        <div class="vacio"><app-icon name="calendar-check" [size]="36" /><p>Selecciona una reserva para ver el detalle</p></div>
+      }
+    </section>
+  </div>
+</div>
+
+<app-modal [abierto]="confirmar()" titulo="Cancelar reserva" (cerrar)="confirmar.set(false)" [ancho]="440">
+  <p class="conf">¿Seguro que quieres cancelar la reserva <strong>{{ seleccionada()?.id }}</strong> del {{ seleccionada() ? fechaLarga(seleccionada()!.fecha) : '' }}? El horario quedara libre para otros estudiantes.</p>
+  <ng-container pie>
+    <button class="btn btn-borde" (click)="confirmar.set(false)">Volver</button>
+    <button class="btn btn-rojo" (click)="cancelar()">Si, cancelar</button>
+  </ng-container>
+</app-modal>

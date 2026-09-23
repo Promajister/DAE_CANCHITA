@@ -1,73 +1,120 @@
 <div class="page">
-  <h1 class="page-title">Gestión Reportes e Incidencias DAE</h1>
-  <p class="page-subtitle">Listado y seguimientos de reportes de daños o novedades enviados por estudiantes</p>
-
-  <div class="stat-grid">
-    <div class="stat-card">
-      <div>
-        <div class="stat-label">Nuevos Reportes (Hoy):</div>
-        <div class="stat-value">{{ nuevas() }}</div>
-      </div>
-    </div>
-    <div class="stat-card">
-      <div>
-        <div class="stat-label">Reportes en Revision:</div>
-        <div class="stat-value">{{ enRevision() }}</div>
-      </div>
-    </div>
-    <div class="stat-card">
-      <div>
-        <div class="stat-label">Total Reportes Abiertos:</div>
-        <div class="stat-value">{{ totalAbiertos() }}</div>
-      </div>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Gestion Reportes e Incidencias DAE</h1>
+      <p class="page-subtitle">Listado y seguimiento de reportes de danos o novedades enviados por estudiantes</p>
     </div>
   </div>
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>ID Reporte</th>
-          <th>Alumno</th>
-          <th>Recinto/Cancha</th>
-          <th>Descripción</th>
-          <th>Fecha Envío</th>
-          <th>Estado</th>
-          <th>Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (i of incidencias(); track i.id) {
-          <tr>
-            <td>{{ i.id }}</td>
-            <td>{{ i.alumno }}</td>
-            <td>{{ i.recinto }}</td>
-            <td>{{ i.descripcion }}</td>
-            <td>{{ i.fecha }}</td>
-            <td>
-              <span
-                class="badge"
-                [class.badge-orange]="i.estado === 'Pendiente'"
-                [class.badge-blue]="i.estado === 'Revision'"
-                [class.badge-green]="i.estado === 'Resuelto'"
-              >
-                {{ i.estado }}
-              </span>
-            </td>
-            <td class="row-actions">
-              <button class="btn btn-outline-green btn-sm" (click)="verDetalle(i)">Ver Detalles</button>
-              @if (i.estado !== 'Resuelto') {
-                <button class="btn btn-outline-danger btn-sm" (click)="cambiarEstado(i)">Cambiar Estado</button>
-              }
-            </td>
-          </tr>
-          @if (detalleAbiertoId() === i.id) {
-            <tr>
-              <td colspan="7" class="detalle-row">{{ i.descripcion }} — reportado por {{ i.alumno }} el {{ i.fecha }}.</td>
-            </tr>
-          }
+  <div class="stats">
+    <app-stat-card label="Nuevos Reportes (Hoy)" [valor]="nuevasHoy()" icon="bell" />
+    <app-stat-card label="Reportes en Revision" [valor]="enRevision()" icon="wrench" tono="naranjo" />
+    <app-stat-card label="Total Reportes Abiertos" [valor]="abiertas()" icon="alert" tono="rojo" />
+    <app-stat-card label="Resueltos" [valor]="resueltas()" icon="check-circle" tono="verde" />
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div class="segmentos">
+        @for (f of ['Todas', 'Pendiente', 'Revision', 'Resuelto']; track f) {
+          <button type="button" [class.activo]="filtro() === f" (click)="filtro.set($any(f))">{{ f }}<span class="n">{{ conteo($any(f)) }}</span></button>
         }
-      </tbody>
-    </table>
+      </div>
+      <span class="espacio"></span>
+      <div class="buscador">
+        <input type="search" placeholder="Buscar reporte" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" />
+        <app-icon name="search" [size]="18" />
+      </div>
+    </div>
+    <div class="tabla-wrap">
+      <table class="tabla">
+        <thead>
+          <tr><th>ID Reporte</th><th>Alumno</th><th>Recinto/Cancha</th><th>Descripcion</th><th>Fecha envio</th><th>Estado</th><th>Acciones</th></tr>
+        </thead>
+        <tbody>
+          @for (i of filtradas(); track i.id) {
+            <tr>
+              <td class="nowrap"><strong>{{ i.id }}</strong></td>
+              <td>{{ i.alumno }}</td>
+              <td>{{ data.nombreRecinto(i.recintoId) }}</td>
+              <td class="desc">
+                {{ i.descripcion }}
+                @if (i.evidencia) { <span class="clip" title="Tiene evidencia adjunta"><app-icon name="clip" [size]="14" /></span> }
+              </td>
+              <td class="nowrap">{{ fechaHora(i.fecha) }}</td>
+              <td><app-badge [texto]="i.estado" /></td>
+              <td>
+                <div class="acciones">
+                  <button class="btn btn-borde-verde btn-sm" (click)="detalle.set(i)">Ver detalles</button>
+                  @if (i.estado !== 'Resuelto') {
+                    <button class="btn btn-borde-rojo btn-sm" (click)="pedirCambio(i)">Cambiar estado</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7"><div class="vacio"><app-icon name="clipboard" [size]="32" /><p>No hay reportes con este filtro</p></div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
+
+<app-modal [abierto]="!!detalle()" [titulo]="'Reporte ' + (detalle()?.id ?? '')" (cerrar)="detalle.set(null)" [ancho]="560">
+  @if (detalle(); as d) {
+    @if (actual(d.id); as i) {
+      <dl class="detalle-lista">
+        <dt>Alumno</dt><dd>{{ i.alumno }}</dd>
+        <dt>Recinto</dt><dd>{{ data.nombreRecinto(i.recintoId) }}</dd>
+        <dt>Fecha envio</dt><dd>{{ fechaHora(i.fecha) }}</dd>
+        <dt>Estado</dt><dd><app-badge [texto]="i.estado" /></dd>
+        <dt>Descripcion</dt><dd>{{ i.descripcion }}</dd>
+        <dt>Evidencia</dt>
+        <dd>
+          @if (i.evidencia) {
+            <span class="archivo"><app-icon name="image" [size]="16" /> {{ i.evidencia }}</span>
+          } @else {
+            <span class="suave">Sin archivos adjuntos</span>
+          }
+        </dd>
+      </dl>
+      <h4 class="hist-titulo">Historial</h4>
+      <ol class="historial">
+        @for (h of i.historial; track $index) {
+          <li>
+            <app-badge [texto]="h.estado" />
+            <div><p>{{ h.comentario }}</p><small>{{ fechaHora(h.fecha) }}</small></div>
+          </li>
+        }
+      </ol>
+    }
+  }
+  <ng-container pie>
+    @if (detalle(); as d) {
+      @if (actual(d.id)?.estado !== 'Resuelto') {
+        <button class="btn btn-borde-rojo" (click)="pedirCambio(actual(d.id)!)">Cambiar estado</button>
+      }
+    }
+    <button class="btn btn-oscuro" (click)="detalle.set(null)">Cerrar</button>
+  </ng-container>
+</app-modal>
+
+<app-modal [abierto]="!!cambio()" [titulo]="'Cambiar estado · ' + (cambio()?.id ?? '')" (cerrar)="cambio.set(null)" [ancho]="460">
+  <div class="opciones-estado">
+    @for (e of estados; track e) {
+      <label class="opcion-estado" [class.sel]="nuevoEstado === e">
+        <input type="radio" name="estado" [value]="e" [(ngModel)]="nuevoEstado" />
+        <app-badge [texto]="e" />
+      </label>
+    }
+  </div>
+  <div class="campo">
+    <label for="com">Comentario (opcional)</label>
+    <textarea id="com" [(ngModel)]="comentario" placeholder="Ej: Se envio personal de mantencion"></textarea>
+  </div>
+  <ng-container pie>
+    <button class="btn btn-borde" (click)="cambio.set(null)">Cancelar</button>
+    <button class="btn btn-verde" (click)="guardarCambio()">Guardar</button>
+  </ng-container>
+</app-modal>

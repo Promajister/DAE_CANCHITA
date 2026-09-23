@@ -1,51 +1,100 @@
+export type Rol = 'admin' | 'estudiante';
+
+export type EstadoRecinto = 'Disponible' | 'Mantenimiento' | 'Bloqueado';
+export type TipoRecinto = 'Cancha Exterior' | 'Cancha Interior' | 'Gimnasio Interior';
+export type Deporte = 'Futbol' | 'Handball' | 'Tenis' | 'Baloncesto' | 'Voleibol' | 'Yoga' | 'Crossfit' | 'Gimnasia';
+
 export interface Recinto {
   id: number;
   nombre: string;
-  tipo: string;
+  tipo: TipoRecinto;
+  deportes: Deporte[];
   capacidad: number;
-  estado: 'Disponible' | 'Bloqueado' | 'Mantenimiento';
+  estado: EstadoRecinto;
+  img: string;
+  ubicacion: string;
+}
+
+export interface Seccion {
+  id: string;
+  dias: string;
+  hora: string;
+  cupos: number;
+  inscritos: number;
 }
 
 export interface Taller {
   id: number;
   nombre: string;
-  horario: string;
-  cupos: number;
-  inscritos: number;
+  deporte: Deporte;
+  jornada: string;
+  recintoId: number;
+  profesor: string;
+  secciones: Seccion[];
+  alumnos: string[];
 }
 
-export interface SolicitudReserva {
+export type EstadoReserva = 'Pendiente' | 'Confirmada' | 'Cancelada' | 'Finalizada';
+
+export interface Reserva {
   id: string;
   alumno: string;
-  recinto: string;
+  rut: string;
+  recintoId: number;
   fecha: string;
-  hora: string;
-  estado: 'Pendiente' | 'Aprobada' | 'Rechazada';
+  hora: number;
+  estado: EstadoReserva;
+  motivo?: string;
+}
+
+export type EstadoIncidencia = 'Pendiente' | 'Revision' | 'Resuelto';
+
+export interface Movimiento {
+  fecha: string;
+  estado: EstadoIncidencia;
+  comentario: string;
 }
 
 export interface Incidencia {
   id: string;
   alumno: string;
-  recinto: string;
+  recintoId: number;
   descripcion: string;
   fecha: string;
-  estado: 'Pendiente' | 'Revision' | 'Resuelto';
+  estado: EstadoIncidencia;
+  evidencia?: string;
+  historial: Movimiento[];
 }
 
-export interface RecintoDisponible {
-  id: number;
-  nombre: string;
-  categoria: string;
-  disponible: boolean;
+export interface Bloqueo {
+  recintoId: number;
+  fecha: string;
+  hora: number;
 }
 
-export interface EventoDeportivo {
+export interface Evento {
   id: number;
   titulo: string;
+  fecha: string;
+  deporte: Deporte;
+  lugar: string;
   descripcion: string;
+  img: string;
 }
 
-export interface CeldaDisponibilidad {
-  estado: 'libre' | 'reservado' | 'mantenimiento' | 'mireserva';
-  detalle?: string;
+export interface Usuario {
+  nombre: string;
+  rut: string;
+  correo: string;
+  carrera?: string;
+  rol: Rol;
+}
+
+export type EstadoCelda = 'libre' | 'reservado' | 'mantenimiento' | 'mireserva' | 'pasado';
+
+export interface Celda {
+  fecha: string;
+  hora: number;
+  estado: EstadoCelda;
+  reserva?: Reserva;
 }

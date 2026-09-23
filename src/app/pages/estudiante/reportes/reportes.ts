@@ -1,44 +1,79 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DataService } from '../../../core/data.service';
+import { SessionService } from '../../../core/session.service';
+import { ToastService } from '../../../core/toast.service';
 import { Incidencia } from '../../../shared/models';
-import { MIS_REPORTES, RECINTOS } from '../../../shared/mock-data';
+import { Badge } from '../../../shared/badge/badge';
+import { Modal } from '../../../shared/modal/modal';
+import { Icon } from '../../../shared/icon/icon';
+import { fechaHora, hoyIso } from '../../../core/fechas';
 
 @Component({
   selector: 'app-estudiante-reportes',
-  imports: [FormsModule],
+  imports: [FormsModule, Badge, Modal, Icon],
   templateUrl: './reportes.html',
   styleUrl: './reportes.scss',
 })
 export class Reportes {
-  reportes = signal<Incidencia[]>([...MIS_REPORTES]);
-  recintos = RECINTOS;
+  data = inject(DataService);
+  private session = inject(SessionService);
+  private toast = inject(ToastService);
+  fechaHora = fechaHora;
 
-  usuario = '';
-  fecha = '';
-  hora = '';
-  recintoAfectado = this.recintos[0]?.nombre ?? '';
+  nombre = this.session.usuario()?.nombre ?? '';
+  fecha = hoyIso();
+  hora = this.horaActual();
+  recintoId: number | null = null;
   descripcion = '';
+  archivo = signal<string | null>(null);
   enviado = signal(false);
+  detalle = signal<Incidencia | null>(null);
+  hoy = hoyIso();
 
-  enviar() {
-    if (!this.usuario || !this.descripcion) return;
-    const id = 'DAE-0' + (this.reportes().length + 8);
-    this.reportes.update((list) => [
-      { id, alumno: this.usuario, recinto: this.recintoAfectado, descripcion: this.descripcion, fecha: this.fecha || 'Hoy', estado: 'Pendiente' },
-      ...list,
-    ]);
-    this.enviado.set(true);
-    this.usuario = '';
-    this.fecha = '';
-    this.hora = '';
-    this.descripcion = '';
+  horaActual() {
+    const d = new Date();
+    return `${`${d.getHours()}`.padStart(2, '0')}:${`${d.getMinutes()}`.padStart(2, '0')}`;
   }
 
-  cancelar() {
-    this.usuario = '';
-    this.fecha = '';
-    this.hora = '';
+  errores() {
+    return {
+      fecha: !this.fecha || !this.hora ? 'Indica fecha y hora' : this.fecha > this.hoy ? 'La fecha no puede ser futura' : '',
+      recinto: !this.recintoId ? 'Selecciona el recinto afectado' : '',
+      descripcion: this.descripcion.trim().length < 10 ? 'Describe el problema con al menos 10 caracteres' : '',
+    };
+  }
+
+  adjuntar(ev: Event) {
+    const f = (ev.target as HTMLInputElement).files?.[0];
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) {
+      this.toast.mostrar('El archivo supera los 5 MB', 'error');
+      return;
+    }
+    this.archivo.set(f.name);
+  }
+
+  enviar() {
+    this.enviado.set(true);
+    const e = this.errores();
+    if (e.fecha || e.recinto || e.descripcion) return;
+    const inc = this.data.crearIncidencia({
+      recintoId: Number(this.recintoId),
+      descripcion: this.descripcion.trim(),
+      fecha: `${this.fecha}T${this.hora}`,
+      evidencia: this.archivo() ?? undefined,
+    });
+    this.toast.mostrar(`Reporte ${inc.id} enviado a la DAE`);
+    this.limpiar();
+  }
+
+  limpiar() {
+    this.fecha = hoyIso();
+    this.hora = this.horaActual();
+    this.recintoId = null;
     this.descripcion = '';
+    this.archivo.set(null);
     this.enviado.set(false);
   }
 }

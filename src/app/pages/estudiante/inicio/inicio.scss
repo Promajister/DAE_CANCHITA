@@ -1,54 +1,26 @@
-.banner {
-  height: 220px;
-  background: linear-gradient(160deg, #6a8f57, #33502b);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: rgba(255, 255, 255, 0.85);
-
-  span {
-    font-size: 2.4rem;
-    font-weight: 700;
-  }
-
-  small {
-    font-size: 1.1rem;
-  }
-}
-
-.section-title {
-  font-size: 1.1rem;
-  font-weight: 700;
-  margin-bottom: 18px;
-}
-
-.link-card {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  text-decoration: none;
-  color: inherit;
-}
-
-.link-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 8px;
-  background: var(--color-card-alt);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.6rem;
-  flex-shrink: 0;
-}
-
-.link-card h3 {
-  font-size: 1rem;
-  margin-bottom: 4px;
-}
-
-.link-card p {
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
+.banner { position: relative; height: 240px; background: url('/img/recintos/cancha-futbol.jpg') center 62% / cover no-repeat; display: grid; place-items: center; }
+.banner::after { content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, .45); }
+.banner-texto { position: relative; z-index: 1; text-align: center; }
+.banner h1 { font-size: 3.6rem; font-weight: 800; color: #4a4a4f; letter-spacing: -.02em; }
+.banner p { font-size: 1.5rem; color: #6d6d73; margin-top: -4px; }
+.proxima { display: flex; align-items: center; gap: 16px; padding: 16px 20px; text-decoration: none; border-left: 5px solid var(--c-azul); transition: box-shadow .15s; }
+.proxima:hover { box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+.proxima-icono { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--c-azul-suave); color: var(--c-azul); }
+.proxima-texto { flex: 1; display: flex; flex-direction: column; }
+.proxima-texto small { color: var(--c-texto-suave); font-size: .8rem; }
+.proxima-texto span { font-size: .9rem; color: var(--c-texto-suave); }
+.flecha { color: var(--c-texto-suave); }
+.accesos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.acceso { display: flex; gap: 16px; padding: 14px; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+.acceso:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0,0,0,.08); }
+.acceso-icono { width: 100px; height: 100px; flex-shrink: 0; background: #e3e3e3; border-radius: 4px; display: grid; place-items: center; color: #1d1b20; }
+h3 { font-size: 1.05rem; font-weight: 600; margin: 4px 0 6px; }
+.acceso p { font-size: .82rem; color: var(--c-texto-suave); line-height: 1.4; }
+@media (max-width: 900px) { .accesos { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) {
+  .proxima { flex-wrap: wrap; }
+  .proxima .flecha { display: none; }
+  .accesos { grid-template-columns: 1fr; }
+  .banner { height: 180px; }
+  .banner h1 { font-size: 2.6rem; }
 }
