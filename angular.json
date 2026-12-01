@@ -71,7 +71,21 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "coverageInclude": [
+              "src/app/core/**/*.ts",
+              "src/app/pages/login/**/*.ts"
+            ],
+            "coverageExclude": [
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "text",
+              "html",
+              "json-summary"
+            ]
+          }
         }
       }
     }
