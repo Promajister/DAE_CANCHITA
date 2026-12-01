@@ -19,7 +19,13 @@ export async function irA(page: Page, pestana: string) {
 }
 
 export async function abrirSemana(page: Page, semanasAdelante: number) {
-  for (let i = 0; i < semanasAdelante; i++) await page.getByRole('button', { name: 'Semana siguiente' }).click();
+  const rango = page.locator('.rango');
+  await expect(rango).toBeVisible();
+  for (let i = 0; i < semanasAdelante; i++) {
+    const antes = (await rango.textContent())!.trim();
+    await page.getByRole('button', { name: 'Semana siguiente' }).click();
+    await expect(rango).not.toHaveText(antes);
+  }
 }
 
 export function bloquesLibres(page: Page) {
@@ -28,7 +34,7 @@ export function bloquesLibres(page: Page) {
 
 export async function reservarBloque(page: Page, indice = 0): Promise<{ id: string; etiqueta: string }> {
   const celda = bloquesLibres(page).nth(indice);
-  const etiqueta = ((await celda.getAttribute('aria-label')) ?? '').split(':')[0];
+  const etiqueta = ((await celda.getAttribute('aria-label')) ?? '').match(/^.*? \d{2}:\d{2} - \d{2}:\d{2}/)![0];
   await celda.click();
   await page.getByRole('button', { name: 'Confirmar reserva' }).click();
   const exito = page.locator('.exito strong');
