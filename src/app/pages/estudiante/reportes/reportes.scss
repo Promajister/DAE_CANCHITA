@@ -20,3 +20,10 @@
 .historial p { font-size: .9rem; }
 .historial small { color: var(--c-texto-suave); font-size: .78rem; }
 @media (max-width: 860px) { .dos { grid-template-columns: 1fr; } .form { padding: 20px; } }
+.ia-panel { max-width: 460px; border: 1px dashed var(--c-azul); background: var(--c-azul-suave); border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; font-size: .86rem; }
+.ia-titulo { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 6px; color: var(--c-azul); }
+.ia-fila { display: flex; gap: 16px; flex-wrap: wrap; }
+.ia-claves { margin-top: 4px; color: var(--c-texto-suave); }
+.prio-Alta b { color: var(--c-rojo); }
+.prio-Media b { color: #9a5b00; }
+.prio-Baja b { color: var(--c-verde); }

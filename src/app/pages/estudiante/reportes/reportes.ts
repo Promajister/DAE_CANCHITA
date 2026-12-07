@@ -8,6 +8,9 @@ import { Badge } from '../../../shared/badge/badge';
 import { Modal } from '../../../shared/modal/modal';
 import { Icon } from '../../../shared/icon/icon';
 import { fechaHora, hoyIso } from '../../../core/fechas';
+import { IaService } from '../../../core/ia/ia.service';
+import { Clasificacion } from '../../../core/ia/clasificador-incidencias';
+import { extraerRecinto } from '../../../core/ia/nlp-reservas';
 
 @Component({
   selector: 'app-estudiante-reportes',
@@ -19,6 +22,7 @@ export class Reportes {
   data = inject(DataService);
   private session = inject(SessionService);
   private toast = inject(ToastService);
+  private ia = inject(IaService);
   fechaHora = fechaHora;
 
   nombre = this.session.usuario()?.nombre ?? '';
@@ -30,6 +34,30 @@ export class Reportes {
   enviado = signal(false);
   detalle = signal<Incidencia | null>(null);
   hoy = hoyIso();
+  /** Clasificacion en vivo (IA) mientras el estudiante escribe. */
+  sugerencia = signal<Clasificacion | null>(null);
+  private recintoElegidoAMano = false;
+
+  alEscribir(texto: string) {
+    this.descripcion = texto;
+    const t = texto.trim();
+    const c = t.length >= 8 ? this.ia.clasificarIncidencia(t) : null;
+    this.sugerencia.set(c?.suficiente ? c : null);
+    // El PLN detecta el recinto mencionado y lo preselecciona (si el usuario no eligio uno)
+    if (!this.recintoElegidoAMano) {
+      const id = extraerRecinto(t, this.data.recintos());
+      if (id) this.recintoId = id;
+    }
+  }
+
+  elegirRecinto(id: number | null) {
+    this.recintoId = id;
+    this.recintoElegidoAMano = true;
+  }
+
+  pct(n: number) {
+    return Math.round(n * 100);
+  }
 
   horaActual() {
     const d = new Date();
@@ -58,13 +86,17 @@ export class Reportes {
     this.enviado.set(true);
     const e = this.errores();
     if (e.fecha || e.recinto || e.descripcion) return;
+    const c = this.ia.clasificarIncidencia(this.descripcion.trim());
     const inc = this.data.crearIncidencia({
       recintoId: Number(this.recintoId),
       descripcion: this.descripcion.trim(),
+      categoria: c.suficiente ? c.categoria : undefined,
+      prioridad: c.prioridad,
+      confianza: c.confianza,
       fecha: `${this.fecha}T${this.hora}`,
       evidencia: this.archivo() ?? undefined,
     });
-    this.toast.mostrar(`Reporte ${inc.id} enviado a la DAE`);
+    this.toast.mostrar(`Reporte ${inc.id} enviado a la DAE · ${inc.categoria ?? 'Sin categoria'}, prioridad ${inc.prioridad}`);
     this.limpiar();
   }
 
@@ -75,5 +107,7 @@ export class Reportes {
     this.descripcion = '';
     this.archivo.set(null);
     this.enviado.set(false);
+    this.sugerencia.set(null);
+    this.recintoElegidoAMano = false;
   }
 }
