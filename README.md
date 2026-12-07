@@ -30,6 +30,20 @@ Admin: Solicitudes -> Aprobar -> la reserva del estudiante pasa a Confirmada.
 - **Clasificacion de incidencias**: al reportar, un modelo Naive Bayes sugiere categoria y prioridad en vivo; el admin ve la cola ordenada por urgencia.
 - La voz necesita Chrome o Edge. Detalles y metricas en [docs/tecnologia-ia.md](docs/tecnologia-ia.md).
 
+## Backend (NestJS)
+
+La carpeta [`backend/`](backend/README.md) es una API REST independiente hecha con NestJS + TypeORM + SQLite:
+login con JWT y roles, recintos, reservas con todas las reglas de negocio, talleres, incidencias clasificadas
+con IA en el servidor, eventos y metricas. Documentacion interactiva en Swagger.
+
+```bash
+cd backend
+npm install
+npm run start:dev   # http://localhost:3000/api  ·  Swagger: http://localhost:3000/api/docs
+npm test            # unitarias
+npm run test:e2e    # end-to-end con Supertest
+```
+
 ## Pruebas
 
 ```bash
