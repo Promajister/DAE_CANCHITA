@@ -18,6 +18,7 @@ export class EstudianteLayout {
   tabs: Tab[] = [
     { label: 'Inicio', ruta: '/estudiante', icon: 'home', exacto: true },
     { label: 'Reservar', ruta: '/estudiante/reservas', icon: 'edit' },
+    { label: 'Asistente IA', ruta: '/estudiante/asistente', icon: 'chat' },
     { label: 'Disponibilidad', ruta: '/estudiante/disponibilidad', icon: 'grid' },
     { label: 'Mis Reservas', ruta: '/estudiante/mis-reservas', icon: 'calendar-check' },
     { label: 'Talleres', ruta: '/estudiante/talleres', icon: 'users' },

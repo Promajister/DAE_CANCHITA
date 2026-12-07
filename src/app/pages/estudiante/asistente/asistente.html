@@ -1,0 +1,111 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Asistente Inteligente de Reservas</h1>
+      <p class="page-subtitle">
+        Solicita reservas con lenguaje natural, escrito o por voz. El motor de PLN identifica tu
+        intencion, el recinto, la fecha y la hora.
+      </p>
+    </div>
+  </div>
+
+  <section class="card chat">
+    <div class="historial" #historial aria-live="polite">
+      @for (m of mensajes(); track $index) {
+        <div
+          class="msg"
+          [class.usuario]="m.autor === 'usuario'"
+          [attr.data-testid]="'msg-' + m.autor"
+        >
+          <div class="burbuja">{{ m.texto }}</div>
+
+          @if (m.nlu && mostrarAnalisis()) {
+            <div class="nlu" data-testid="nlu">
+              <span class="chip"
+                >intencion: <b>{{ m.nlu.intencion }}</b></span
+              >
+              @if (m.nlu.recintoId) {
+                <span class="chip"
+                  >recinto: <b>{{ data.nombreRecinto(m.nlu.recintoId) }}</b></span
+                >
+              }
+              @if (m.nlu.deporte) {
+                <span class="chip"
+                  >deporte: <b>{{ m.nlu.deporte }}</b></span
+                >
+              }
+              @if (m.nlu.fecha) {
+                <span class="chip"
+                  >fecha: <b>{{ m.nlu.fecha }}</b></span
+                >
+              }
+              @if (m.nlu.hora !== undefined) {
+                <span class="chip"
+                  >hora: <b>{{ hora(m.nlu.hora) }}</b></span
+                >
+              }
+              <span class="chip conf">confianza {{ (m.nlu.confianza * 100).toFixed(0) }}%</span>
+            </div>
+          }
+
+          @if (m.sugerencias?.length && $last) {
+            <div class="sugerencias">
+              @for (s of m.sugerencias; track s) {
+                <button type="button" class="btn btn-borde btn-sm" (click)="enviar(s)">
+                  {{ s }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <form class="entrada" (ngSubmit)="enviar()">
+      <button
+        type="button"
+        class="btn mic"
+        [class.grabando]="ia.escuchando()"
+        [disabled]="!ia.vozDisponible"
+        [attr.aria-label]="
+          ia.vozDisponible ? 'Dictar por voz' : 'Tu navegador no soporta voz (usa Chrome o Edge)'
+        "
+        [title]="
+          ia.vozDisponible ? 'Dictar por voz' : 'Tu navegador no soporta voz (usa Chrome o Edge)'
+        "
+        (click)="dictar()"
+      >
+        <app-icon name="mic" [size]="18" />
+      </button>
+      <input
+        type="text"
+        name="entrada"
+        [(ngModel)]="entrada"
+        placeholder='Ej: "voley en el gimnasio rojo el viernes a las 7"'
+        autocomplete="off"
+        aria-label="Mensaje para el asistente"
+      />
+      <button type="submit" class="btn btn-primario" aria-label="Enviar mensaje">
+        <app-icon name="send" [size]="18" /> Enviar
+      </button>
+    </form>
+
+    <div class="pie">
+      @if (ia.escuchando()) {
+        <span class="escuchando">● Escuchando…</span>
+      }
+      @if (errorVoz()) {
+        <span class="error">{{ errorVoz() }}</span>
+      }
+      <label
+        ><input
+          type="checkbox"
+          [checked]="mostrarAnalisis()"
+          (change)="mostrarAnalisis.set(!mostrarAnalisis())"
+        />
+        Mostrar analisis PLN</label
+      >
+      <button type="button" class="link" (click)="reiniciar()">Reiniciar conversacion</button>
+    </div>
+  </section>
+</div>

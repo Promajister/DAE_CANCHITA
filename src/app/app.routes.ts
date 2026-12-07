@@ -18,6 +18,7 @@ import { Eventos } from './pages/estudiante/eventos/eventos';
 import { Uso } from './pages/estudiante/uso/uso';
 import { EstudianteTalleres } from './pages/estudiante/talleres/talleres';
 import { Perfil } from './pages/perfil/perfil';
+import { Asistente } from './pages/estudiante/asistente/asistente';
 
 export const routes: Routes = [
   { path: '', component: Login, title: 'Ingresar | Campus Code Solutions' },
@@ -42,6 +43,7 @@ export const routes: Routes = [
     children: [
       { path: '', component: Inicio, title: 'Inicio | Campus Code Solutions' },
       { path: 'reservas', component: Reservas, title: 'Reservar | Campus Code Solutions' },
+      { path: 'asistente', component: Asistente, title: 'Asistente IA | Campus Code Solutions' },
       { path: 'disponibilidad', component: Disponibilidad, title: 'Disponibilidad | Campus Code Solutions' },
       { path: 'mis-reservas', component: MisReservas, title: 'Mis Reservas | Campus Code Solutions' },
       { path: 'talleres', component: EstudianteTalleres, title: 'Talleres | Campus Code Solutions' },

@@ -1,0 +1,90 @@
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  max-width: 880px;
+}
+.historial {
+  height: 440px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px;
+}
+.msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.msg.usuario {
+  align-items: flex-end;
+}
+.msg.usuario .burbuja {
+  background: var(--c-azul);
+  color: #fff;
+}
+.burbuja {
+  background: var(--c-card-gris);
+  border-radius: 12px;
+  padding: 10px 14px;
+  max-width: 80%;
+  white-space: pre-line;
+  font-size: 0.93rem;
+}
+.nlu,
+.sugerencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  font-size: 0.72rem;
+  background: var(--c-azul-suave);
+  color: var(--c-azul);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.chip.conf {
+  background: var(--c-verde-suave);
+  color: var(--c-verde);
+}
+.entrada {
+  display: flex;
+  gap: 8px;
+}
+.entrada input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--c-borde);
+  border-radius: 8px;
+}
+.mic {
+  background: var(--c-card-gris);
+}
+.mic.grabando {
+  background: var(--c-rojo);
+  color: #fff;
+}
+.pie {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--c-texto-suave);
+}
+.escuchando,
+.error {
+  color: var(--c-rojo);
+  font-weight: 600;
+}
+.link {
+  background: none;
+  border: 0;
+  color: var(--c-azul);
+  text-decoration: underline;
+  padding: 0;
+}
