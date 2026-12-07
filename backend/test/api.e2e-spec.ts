@@ -152,6 +152,29 @@ describe('API DAE Canchita (e2e)', () => {
       expect(r.body.secciones[0].inscritos).toBe(13);
     });
 
+    it('el admin crea un taller con secciones y ve la nomina', async () => {
+      const nuevo = { nombre: 'Tenis Inicial', deporte: 'Tenis', jornada: 'Tarde', recintoId: 2, profesor: 'Ana Rios', secciones: [{ id: 'A', dias: 'Lunes', hora: '17:00 - 18:00', cupos: 8 }] };
+      await request(app.getHttpServer()).post('/api/talleres').set(como(tokenAlumno)).send(nuevo).expect(403);
+      const r = await request(app.getHttpServer()).post('/api/talleres').set(como(tokenAdmin)).send(nuevo).expect(201);
+      expect(r.body.secciones).toEqual([expect.objectContaining({ id: 'A', cupos: 8, inscritos: 0 })]);
+      const lista = await request(app.getHttpServer()).get('/api/talleres').set(como(tokenAdmin)).expect(200);
+      expect(lista.body.find((t: { id: number }) => t.id === 5).alumnos).toContain('Pedro Porro');
+    });
+
+    it('no deja bajar cupos por debajo de los inscritos', () =>
+      request(app.getHttpServer())
+        .put('/api/talleres/2')
+        .set(como(tokenAdmin))
+        .send({ nombre: 'Yoga', deporte: 'Yoga', jornada: 'Tarde', recintoId: 3, profesor: 'Carolina Paz', secciones: [{ id: 'A', dias: 'Martes', hora: '17:00', cupos: 10 }] })
+        .expect(400));
+
+    it('la ocupacion no expone datos personales', async () => {
+      const r = await request(app.getHttpServer()).get('/api/reservas/ocupacion').set(como(tokenAlumno)).expect(200);
+      expect(r.body.bloques.length).toBeGreaterThan(0);
+      expect(r.body.bloques[0].alumno).toBeUndefined();
+      expect(r.body.ultimoCorrelativo).toBeGreaterThan(0);
+    });
+
     it('no se puede inscribir en un taller lleno', () =>
       request(app.getHttpServer()).post('/api/talleres/2/inscripcion').set(como(tokenAlumno)).send({ seccion: 'A' }).expect(400));
 

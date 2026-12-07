@@ -54,10 +54,10 @@ export class IncidenciasService {
   }
 
   /** Crea el reporte y lo clasifica con IA (categoria, prioridad y confianza) en el servidor. */
-  async crear(usuario: UsuarioToken, dto: { recintoId: number; descripcion: string; evidencia?: string }) {
+  async crear(usuario: UsuarioToken, dto: { recintoId: number; descripcion: string; evidencia?: string; fecha?: string }) {
     if (!(await this.recintos.existsBy({ id: dto.recintoId }))) throw new NotFoundException(`No existe el recinto ${dto.recintoId}`);
     const ia = this.ia.clasificar(dto.descripcion);
-    const fecha = ahoraIso();
+    const fecha = dto.fecha ?? ahoraIso();
     const ids = (await this.incidencias.find({ select: { id: true } })).map((i) => i.id);
     return this.incidencias.save(
       this.incidencias.create({

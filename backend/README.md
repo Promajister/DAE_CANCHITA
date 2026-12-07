@@ -64,6 +64,7 @@ Todas las rutas llevan el prefijo `/api` y requieren `Authorization: Bearer <tok
 | GET | `/recintos`, `/recintos/:id` | todos | Recintos deportivos |
 | POST · PATCH | `/recintos`, `/recintos/:id`, `/recintos/:id/estado` | admin | Gestión de recintos |
 | GET · POST · DELETE | `/bloqueos` | admin (GET todos) | Bloques cerrados por mantención |
+| GET | `/reservas/ocupacion?desde=&hasta=` | todos | Bloques ocupados sin datos personales (grilla del estudiante) |
 | GET | `/recintos/:id/disponibilidad?desde=` | todos | Grilla semanal: libre, reservado, mantenimiento, pasado, mireserva |
 | GET | `/reservas` | todos | Admin: todas (filtros `estado`, `recintoId`, `fecha`, `q`). Estudiante: las propias |
 | POST | `/reservas` | estudiante | Solicita un bloque (queda Pendiente) |
@@ -72,6 +73,7 @@ Todas las rutas llevan el prefijo `/api` y requieren `Authorization: Bearer <tok
 | GET | `/reservas/uso-semanal` | estudiante | Horas usadas en la semana y límite |
 | GET | `/talleres`, `/talleres/mios`, `/talleres/:id` | todos | Talleres con cupos libres |
 | POST · DELETE | `/talleres/:id/inscripcion` | estudiante | Inscribirse / retirarse |
+| POST · PUT | `/talleres`, `/talleres/:id` | admin | Crear / editar taller y secciones |
 | GET | `/talleres/:id/alumnos` | admin | Nómina |
 | GET · POST | `/incidencias` | todos / estudiante | Reportes; al crear, el servidor los clasifica con IA |
 | PATCH | `/incidencias/:id/estado` · `/clasificacion` | admin | Avanza el estado / corrige a la IA |
@@ -111,3 +113,8 @@ src/
   entidades.ts   modelo de datos (TypeORM)
 test/            pruebas end-to-end
 ```
+
+## Uso desde el frontend
+
+El frontend Angular se conecta a esta API con `npm run start:api` (en la carpeta raíz). En ese modo
+el login valida contra `/auth/login`, guarda el JWT y todas las pantallas leen y escriben aquí.

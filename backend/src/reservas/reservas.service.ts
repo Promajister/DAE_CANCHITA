@@ -60,6 +60,22 @@ export class ReservasService {
     return r;
   }
 
+  /**
+   * Bloques ocupados (Pendiente/Confirmada/Finalizada) en un rango de fechas, sin datos personales.
+   * Lo usa la grilla del estudiante para pintar los bloques tomados por otros alumnos.
+   */
+  async ocupacion(desde: string, hasta: string) {
+    await this.cerrarVencidas();
+    const bloques = await this.reservas.find({
+      select: { id: true, recintoId: true, fecha: true, hora: true, estado: true },
+      where: { fecha: Between(desde, hasta), estado: Not('Cancelada') },
+    });
+    const ids = (await this.reservas.find({ select: { id: true } })).map((r) => r.id);
+    /** Correlativo mas alto emitido (el cliente lo usa para mostrar el ID de la proxima solicitud). */
+    const ultimoCorrelativo = Math.max(0, ...ids.map((x) => Number(x.split('-')[1]) || 0));
+    return { bloques, ultimoCorrelativo };
+  }
+
   /** Horas usadas por el estudiante en la semana (lunes a domingo) que contiene `fecha`. */
   async horasUsadasSemana(usuarioId: number, fecha: string): Promise<number> {
     const lunes = lunesDe(desdeIso(fecha));

@@ -21,6 +21,14 @@ export class RechazarReservaDto {
   motivo: string;
 }
 
+export class CancelarReservaDto {
+  @ApiPropertyOptional({ example: 'Tengo evaluacion ese dia' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  motivo?: string;
+}
+
 export class FiltroReservasDto {
   @ApiPropertyOptional({ enum: ESTADOS_RESERVA }) @IsOptional() @IsIn(ESTADOS_RESERVA) estado?: EstadoReserva;
   @ApiPropertyOptional() @IsOptional() @Matches(/^\d+$/) recintoId?: string;

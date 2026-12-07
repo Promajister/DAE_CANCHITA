@@ -21,6 +21,10 @@ export class CrearIncidenciaDto {
   @MaxLength(500)
   descripcion: string;
   @ApiPropertyOptional({ example: 'cable.jpg' }) @IsOptional() @IsString() @MaxLength(120) evidencia?: string;
+  @ApiPropertyOptional({ example: '2026-12-07T18:30', description: 'Cuando ocurrio (por defecto: ahora)' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, { message: 'fecha debe ser YYYY-MM-DDTHH:mm' })
+  fecha?: string;
 }
 
 export class EstadoIncidenciaDto {

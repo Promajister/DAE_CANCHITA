@@ -1,9 +1,9 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Roles, UsuarioActual } from '../comun/decoradores.js';
-import { LIMITE_HORAS_SEMANA, hoy, iso } from '../comun/fechas.js';
+import { LIMITE_HORAS_SEMANA, SEMANAS_RESERVABLES, hoy, iso, lunesDe, sumarDias } from '../comun/fechas.js';
 import type { UsuarioToken } from '../comun/tipos.js';
-import { CrearReservaDto, FiltroReservasDto, RechazarReservaDto } from './reservas.dto.js';
+import { CancelarReservaDto, CrearReservaDto, FiltroReservasDto, RechazarReservaDto } from './reservas.dto.js';
 import { ReservasService } from './reservas.service.js';
 
 @ApiTags('Reservas')
@@ -25,6 +25,15 @@ export class ReservasController {
     return { usadas: await this.servicio.horasUsadasSemana(u.sub, fecha ?? iso(hoy())), limite: LIMITE_HORAS_SEMANA };
   }
 
+  @Get('reservas/ocupacion')
+  @ApiQuery({ name: 'desde', required: false, example: '2026-12-07' })
+  @ApiQuery({ name: 'hasta', required: false, example: '2027-01-03' })
+  @ApiOperation({ summary: 'Bloques ocupados en un rango, sin datos personales (para la grilla del estudiante)' })
+  ocupacion(@Query('desde') desde?: string, @Query('hasta') hasta?: string) {
+    const inicio = desde ?? iso(sumarDias(lunesDe(hoy()), -7));
+    return this.servicio.ocupacion(inicio, hasta ?? iso(sumarDias(lunesDe(hoy()), SEMANAS_RESERVABLES * 7)));
+  }
+
   @Get('reservas/:id')
   obtener(@UsuarioActual() u: UsuarioToken, @Param('id') id: string) {
     return this.servicio.obtener(id, u);
@@ -40,8 +49,8 @@ export class ReservasController {
   @Roles('estudiante')
   @Patch('reservas/:id/cancelar')
   @ApiOperation({ summary: 'El estudiante cancela su reserva' })
-  cancelar(@UsuarioActual() u: UsuarioToken, @Param('id') id: string) {
-    return this.servicio.cancelar(u, id);
+  cancelar(@UsuarioActual() u: UsuarioToken, @Param('id') id: string, @Body() dto: CancelarReservaDto) {
+    return this.servicio.cancelar(u, id, dto.motivo?.trim() || undefined);
   }
 
   @Roles('admin')
