@@ -32,10 +32,18 @@
         Administrador DAE
       </label>
 
+      @if (errorServidor()) {
+        <p class="error error-servidor" role="alert">{{ errorServidor() }}</p>
+      }
+
       <button type="submit" class="btn btn-oscuro btn-block acceder" [disabled]="cargando()">
         {{ cargando() ? 'Ingresando...' : 'Acceder' }}
       </button>
-      <p class="demo">Prototipo: cualquier correo y contraseña de 4+ caracteres sirve.</p>
+      @if (modoApi) {
+        <p class="demo">Conectado a la API · demo: pedro.porro&#64;alumnos.uta.cl o admin&#64;uta.cl, clave clave1234</p>
+      } @else {
+        <p class="demo">Prototipo: cualquier correo y contraseña de 4+ caracteres sirve.</p>
+      }
     </form>
   </div>
 </div>

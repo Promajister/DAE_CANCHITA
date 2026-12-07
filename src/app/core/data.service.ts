@@ -1,23 +1,58 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, WritableSignal, computed, inject, signal } from '@angular/core';
 import { Bloqueo, Celda, EstadoIncidencia, EstadoRecinto, Evento, Incidencia, Recinto, Reserva, Taller } from '../shared/models';
 import { LIMITE_HORAS_SEMANA, RECINTOS, TALLERES, generarBloqueos, generarEventos, generarIncidencias, generarReservas } from '../shared/mock-data';
+import { ApiService, ErrorApi } from './api.service';
 import { HORAS, hoyIso, iso, lunesDe, desdeIso, sumarDias, yaPaso } from './fechas';
 import { SessionService } from './session.service';
+import { ToastService } from './toast.service';
 
+/** Formas en que la API devuelve los datos (se normalizan a los modelos del frontend). */
+type ReservaApi = Omit<Reserva, 'motivo'> & { motivo: string | null };
+type IncidenciaApi = Omit<Incidencia, 'evidencia' | 'categoria' | 'prioridad' | 'confianza'> & {
+  evidencia: string | null;
+  categoria: Incidencia['categoria'] | null;
+  prioridad: Incidencia['prioridad'] | null;
+  confianza: number | null;
+};
+type TallerApi = Omit<Taller, 'secciones'> & { inscrito: string | null; secciones: Taller['secciones'] };
+type EventoApi = Evento & { meInteresa: boolean };
+type OcupacionApi = { bloques: Array<Pick<Reserva, 'id' | 'recintoId' | 'fecha' | 'hora' | 'estado'>>; ultimoCorrelativo: number };
+
+/**
+ * Estado de la aplicacion en signals.
+ *
+ * - Modo prototipo (por defecto): datos simulados en memoria.
+ * - Modo conectado (`npm run start:api`): los datos se cargan desde la API NestJS y cada accion
+ *   se aplica primero en pantalla (optimista) y luego se confirma en el servidor. Si el servidor
+ *   la rechaza, se muestra su mensaje y se recargan los datos reales.
+ */
 @Injectable({ providedIn: 'root' })
 export class DataService {
   private session = inject(SessionService);
+  private api = inject(ApiService);
+  private toast = inject(ToastService);
 
-  readonly recintos = signal<Recinto[]>(structuredClone(RECINTOS));
-  readonly talleres = signal<Taller[]>(structuredClone(TALLERES));
-  readonly reservas = signal<Reserva[]>(generarReservas());
-  readonly bloqueos = signal<Bloqueo[]>(generarBloqueos());
-  readonly incidencias = signal<Incidencia[]>(generarIncidencias());
-  readonly eventos = signal<Evento[]>(generarEventos());
+  readonly modoApi = this.api.activa;
+  /** true mientras se descargan los datos desde la API. */
+  readonly cargando = signal(false);
+
+  readonly recintos = signal<Recinto[]>(this.modoApi ? [] : structuredClone(RECINTOS));
+  readonly talleres = signal<Taller[]>(this.modoApi ? [] : structuredClone(TALLERES));
+  readonly reservas = signal<Reserva[]>(this.modoApi ? [] : generarReservas());
+  readonly bloqueos = signal<Bloqueo[]>(this.modoApi ? [] : generarBloqueos());
+  readonly incidencias = signal<Incidencia[]>(this.modoApi ? [] : generarIncidencias());
+  readonly eventos = signal<Evento[]>(this.modoApi ? [] : generarEventos());
   readonly misTalleres = signal<Array<{ tallerId: number; seccionId: string }>>([]);
   readonly interesEventos = signal<number[]>([]);
 
   readonly limiteSemanal = LIMITE_HORAS_SEMANA;
+
+  /** Ultimo correlativo DAE emitido por el servidor (para mostrar el ID de la proxima solicitud). */
+  private ultimoCorrelativo = 0;
+
+  constructor() {
+    if (this.modoApi && this.session.token()) void this.cargar();
+  }
 
   readonly misReservas = computed(() => {
     const rut = this.session.usuario()?.rut;
@@ -38,6 +73,69 @@ export class DataService {
       .filter((i) => i.alumno === nombre)
       .sort((a, b) => b.fecha.localeCompare(a.fecha));
   });
+
+  // ---------------------------------------------------------------- API
+
+  /** Descarga todos los datos que el usuario conectado puede ver. */
+  async cargar(): Promise<void> {
+    if (!this.modoApi) return;
+    const esAdmin = this.session.usuario()?.rol === 'admin';
+    this.cargando.set(true);
+    try {
+      const [recintos, bloqueos, reservas, ocupacion, talleres, incidencias, eventos] = await Promise.all([
+        this.api.get<Recinto[]>('recintos'),
+        this.api.get<Bloqueo[]>('bloqueos'),
+        this.api.get<ReservaApi[]>('reservas'),
+        esAdmin ? Promise.resolve(null) : this.api.get<OcupacionApi>('reservas/ocupacion'),
+        this.api.get<TallerApi[]>('talleres'),
+        this.api.get<IncidenciaApi[]>('incidencias'),
+        this.api.get<EventoApi[]>('eventos'),
+      ]);
+      const propias = reservas.map(normalizarReserva);
+      // El estudiante solo recibe sus reservas; los bloques de otros llegan anonimos para pintar la grilla
+      const ajenas: Reserva[] = (ocupacion?.bloques ?? [])
+        .filter((b) => !propias.some((p) => p.id === b.id))
+        .map((b) => ({ ...b, alumno: '', rut: '' }));
+      this.ultimoCorrelativo = ocupacion?.ultimoCorrelativo ?? 0;
+
+      this.recintos.set(recintos);
+      this.bloqueos.set(bloqueos.map(({ recintoId, fecha, hora }) => ({ recintoId, fecha, hora })));
+      this.reservas.set([...propias, ...ajenas]);
+      this.talleres.set(talleres.map(normalizarTaller));
+      this.misTalleres.set(talleres.filter((t) => t.inscrito).map((t) => ({ tallerId: t.id, seccionId: t.inscrito! })));
+      this.incidencias.set(incidencias.map(normalizarIncidencia));
+      this.eventos.set(eventos.map(({ meInteresa, ...e }) => e as Evento));
+      this.interesEventos.set(eventos.filter((e) => e.meInteresa).map((e) => e.id));
+    } catch (e) {
+      this.falla(e);
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  /** Envia una accion al servidor; si falla, avisa y vuelve a los datos reales. */
+  private sincronizar<T>(peticion: () => Promise<T>, alConfirmar?: (respuesta: T) => void) {
+    if (!this.modoApi) return;
+    peticion()
+      .then((r) => alConfirmar?.(r))
+      .catch((e) => {
+        this.falla(e);
+        void this.cargar();
+      });
+  }
+
+  private falla(e: unknown) {
+    const err = ErrorApi.desde(e);
+    if (err.status === 401) {
+      this.session.cerrar();
+      this.toast.mostrar('Tu sesion expiro. Vuelve a ingresar', 'error');
+      location.assign('/');
+      return;
+    }
+    this.toast.mostrar(err.message, 'error');
+  }
+
+  // ---------------------------------------------------------------- consultas
 
   recinto(id: number): Recinto | undefined {
     return this.recintos().find((r) => r.id === id);
@@ -73,36 +171,69 @@ export class DataService {
     );
   }
 
+  // ---------------------------------------------------------------- acciones
+
   crearReserva(recintoId: number, fecha: string, hora: number): Reserva {
     const u = this.session.usuario()!;
-    const reserva: Reserva = { id: this.siguienteId('DAE', this.reservas().map((r) => r.id)), alumno: u.nombre, rut: u.rut, recintoId, fecha, hora, estado: 'Pendiente' };
+    const id = this.siguienteId('DAE', this.reservas().map((r) => r.id), this.ultimoCorrelativo);
+    const reserva: Reserva = { id, alumno: u.nombre, rut: u.rut, recintoId, fecha, hora, estado: 'Pendiente' };
     this.reservas.update((l) => [reserva, ...l]);
+    this.sincronizar(
+      () => this.api.post<ReservaApi>('reservas', { recintoId, fecha, hora }),
+      (r) => {
+        this.ultimoCorrelativo = Math.max(this.ultimoCorrelativo, Number(r.id.split('-')[1]) || 0);
+        this.reemplazar(this.reservas, id, normalizarReserva(r));
+        if (r.id !== id) this.toast.mostrar(`Tu solicitud quedo registrada como ${r.id}`, 'info');
+      },
+    );
     return reserva;
   }
 
   cambiarEstadoReserva(id: string, estado: Reserva['estado'], motivo?: string) {
     this.reservas.update((l) => l.map((r) => (r.id === id ? { ...r, estado, motivo: motivo ?? r.motivo } : r)));
+    const esAdmin = this.session.usuario()?.rol === 'admin';
+    const ruta =
+      estado === 'Confirmada' ? 'aprobar' : estado === 'Pendiente' ? 'reactivar' : esAdmin ? 'rechazar' : 'cancelar';
+    this.sincronizar(
+      () => this.api.patch<ReservaApi>(`reservas/${id}/${ruta}`, motivo ? { motivo } : {}),
+      (r) => this.reemplazar(this.reservas, id, normalizarReserva(r)),
+    );
   }
 
   guardarRecinto(datos: Omit<Recinto, 'id'> & { id?: number }) {
-    if (datos.id) {
-      this.recintos.update((l) => l.map((r) => (r.id === datos.id ? ({ ...r, ...datos } as Recinto) : r)));
+    const { id: idExistente, nombre, tipo, deportes, capacidad, estado, img, ubicacion } = datos;
+    const cuerpo = { nombre, tipo, deportes, capacidad, estado, img, ubicacion };
+    let id = idExistente;
+    if (idExistente) {
+      this.recintos.update((l) => l.map((r) => (r.id === idExistente ? ({ ...r, ...datos } as Recinto) : r)));
     } else {
-      const id = Math.max(...this.recintos().map((r) => r.id)) + 1;
+      id = Math.max(0, ...this.recintos().map((r) => r.id)) + 1;
       this.recintos.update((l) => [...l, { ...datos, id } as Recinto]);
     }
+    this.sincronizar(
+      () => (idExistente ? this.api.patch<Recinto>(`recintos/${idExistente}`, cuerpo) : this.api.post<Recinto>('recintos', cuerpo)),
+      (r) => this.recintos.update((l) => l.map((x) => (x.id === id ? r : x))),
+    );
   }
 
   cambiarEstadoRecinto(id: number, estado: EstadoRecinto) {
     this.recintos.update((l) => l.map((r) => (r.id === id ? { ...r, estado } : r)));
+    this.sincronizar(() => this.api.patch<Recinto>(`recintos/${id}/estado`, { estado }));
   }
 
   guardarTaller(taller: Taller) {
-    if (this.talleres().some((t) => t.id === taller.id)) {
+    const existe = this.talleres().some((t) => t.id === taller.id);
+    if (existe) {
       this.talleres.update((l) => l.map((t) => (t.id === taller.id ? taller : t)));
     } else {
       this.talleres.update((l) => [...l, taller]);
     }
+    const { nombre, deporte, jornada, recintoId, profesor } = taller;
+    const cuerpo = { nombre, deporte, jornada, recintoId, profesor, secciones: taller.secciones.map(({ id, dias, hora, cupos }) => ({ id, dias, hora, cupos })) };
+    this.sincronizar(
+      () => (existe ? this.api.put<TallerApi>(`talleres/${taller.id}`, cuerpo) : this.api.post<TallerApi>('talleres', cuerpo)),
+      (t) => this.talleres.update((l) => l.map((x) => (x.id === taller.id ? normalizarTaller(t) : x))),
+    );
   }
 
   inscribir(tallerId: number, seccionId: string, nombre: string) {
@@ -114,6 +245,10 @@ export class DataService {
       ),
     );
     this.misTalleres.update((l) => [...l, { tallerId, seccionId }]);
+    this.sincronizar(
+      () => this.api.post<TallerApi>(`talleres/${tallerId}/inscripcion`, { seccion: seccionId }),
+      (t) => this.talleres.update((l) => l.map((x) => (x.id === tallerId ? normalizarTaller(t) : x))),
+    );
   }
 
   crearIncidencia(datos: { recintoId: number; descripcion: string; fecha: string; evidencia?: string } & Pick<Incidencia, 'categoria' | 'prioridad' | 'confianza'>): Incidencia {
@@ -132,6 +267,14 @@ export class DataService {
       confianza: datos.confianza,
     };
     this.incidencias.update((l) => [inc, ...l]);
+    // El servidor vuelve a clasificar la incidencia con el mismo modelo de IA
+    this.sincronizar(
+      () => this.api.post<IncidenciaApi>('incidencias', { recintoId: datos.recintoId, descripcion: datos.descripcion, fecha: datos.fecha, evidencia: datos.evidencia }),
+      (r) => {
+        this.reemplazar(this.incidencias, inc.id, normalizarIncidencia(r));
+        if (r.id !== inc.id) this.toast.mostrar(`Tu reporte quedo registrado como ${r.id}`, 'info');
+      },
+    );
     return inc;
   }
 
@@ -141,14 +284,44 @@ export class DataService {
     this.incidencias.update((l) =>
       l.map((i) => (i.id === id ? { ...i, estado, historial: [...i.historial, { fecha, estado, comentario: comentario || 'Cambio de estado' }] } : i)),
     );
+    this.sincronizar(
+      () => this.api.patch<IncidenciaApi>(`incidencias/${id}/estado`, { estado, comentario: comentario || undefined }),
+      (r) => this.reemplazar(this.incidencias, id, normalizarIncidencia(r)),
+    );
   }
 
   toggleInteres(id: number) {
     this.interesEventos.update((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+    this.sincronizar(() => this.api.post(`eventos/${id}/interes`));
   }
 
-  private siguienteId(prefijo: string, ids: string[]): string {
-    const max = Math.max(0, ...ids.map((x) => Number(x.split('-')[1]) || 0));
+  private reemplazar<T extends { id: string }>(lista: WritableSignal<T[]>, idLocal: string, nuevo: T) {
+    lista.update((l) => l.map((x) => (x.id === idLocal ? nuevo : x)));
+  }
+
+  private siguienteId(prefijo: string, ids: string[], minimo = 0): string {
+    const max = Math.max(minimo, ...ids.map((x) => Number(x.split('-')[1]) || 0));
     return `${prefijo}-${`${max + 1}`.padStart(3, '0')}`;
   }
+}
+
+function normalizarReserva(r: ReservaApi): Reserva {
+  const { id, alumno, rut, recintoId, fecha, hora, estado, motivo } = r;
+  return { id, alumno, rut, recintoId, fecha, hora, estado, motivo: motivo ?? undefined };
+}
+
+function normalizarIncidencia(i: IncidenciaApi): Incidencia {
+  const { id, alumno, recintoId, descripcion, fecha, estado, historial } = i;
+  return {
+    id, alumno, recintoId, descripcion, fecha, estado, historial,
+    evidencia: i.evidencia ?? undefined,
+    categoria: i.categoria ?? undefined,
+    prioridad: i.prioridad ?? undefined,
+    confianza: i.confianza ?? undefined,
+  };
+}
+
+function normalizarTaller(t: TallerApi): Taller {
+  const { id, nombre, deporte, jornada, recintoId, profesor, alumnos } = t;
+  return { id, nombre, deporte, jornada, recintoId, profesor, alumnos: alumnos ?? [], secciones: t.secciones.map(({ id, dias, hora, cupos, inscritos }) => ({ id, dias, hora, cupos, inscritos })) };
 }

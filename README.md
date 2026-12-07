@@ -1,8 +1,33 @@
 # DAE_CANCHITA
 
-Prototipo frontend (Angular) de **Campus Code Solutions**: sistema de gestion de recintos deportivos de la UTA (reservas, talleres, incidencias y metricas), con vistas para Administrador DAE y Estudiante. Es solo visual: los datos son simulados y viven en memoria mientras la app esta abierta.
+Sistema de gestion de recintos deportivos de la UTA de **Campus Code Solutions** (reservas, talleres, incidencias y metricas), con vistas para Administrador DAE y Estudiante. Frontend en Angular y backend en NestJS ([`backend/`](backend/README.md)).
 
-## Como correrlo
+La app tiene dos modos:
+
+| Modo | Comando | Datos |
+|---|---|---|
+| Prototipo | `npm start` | Simulados en memoria, no necesita backend (lo usan las pruebas) |
+| Conectado | `npm run start:api` | Reales, desde la API NestJS con login JWT y base de datos SQLite |
+
+## Modo conectado (frontend + backend)
+
+En dos terminales:
+
+```bash
+cd backend
+npm install
+npm run start:dev      # API en http://localhost:3000/api
+```
+
+```bash
+npm install
+npm run start:api      # app en http://localhost:4200, conectada a la API
+```
+
+Cuentas: `pedro.porro@alumnos.uta.cl` (estudiante) y `admin@uta.cl` (marcar **Administrador DAE**), ambas con clave `clave1234`.
+Las reservas, aprobaciones, inscripciones, incidencias y eventos quedan guardados en `backend/data/dae-canchita.sqlite`.
+
+## Como correrlo (modo prototipo)
 
 Requiere Node.js 22.22.3+ o 24.15+.
 
@@ -13,7 +38,7 @@ ng serve
 
 Abrir `http://localhost:4200/`.
 
-## Acceso de prueba
+## Acceso de prueba (modo prototipo)
 
 - Cualquier correo valido y una contraseña de 4 o mas caracteres.
 - Con el check **Administrador DAE** se entra al panel de admin; sin el check, a la vista de estudiante.
