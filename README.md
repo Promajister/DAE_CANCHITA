@@ -24,11 +24,27 @@ Abrir `http://localhost:4200/`.
 Estudiante: Reservar -> Reservar Ahora -> Disponibilidad (clic en un bloque verde) -> Confirmar -> Mis Reservas (queda Pendiente).
 Admin: Solicitudes -> Aprobar -> la reserva del estudiante pasa a Confirmada.
 
+## Tecnologia avanzada (IA)
+
+- **Asistente IA** (pestaña del estudiante): reserva escribiendo o dictando por voz en lenguaje natural, por ejemplo *"pichanga el viernes a las 6 de la tarde"*. Pregunta lo que falta, respeta las reglas de reserva y propone horas alternativas.
+- **Clasificacion de incidencias**: al reportar, un modelo Naive Bayes sugiere categoria y prioridad en vivo; el admin ve la cola ordenada por urgencia.
+- La voz necesita Chrome o Edge. Detalles y metricas en [docs/tecnologia-ia.md](docs/tecnologia-ia.md).
+
+## Pruebas
+
+```bash
+npm run test:ci                  # unitarias (Vitest) + cobertura
+npx playwright install chromium  # solo la primera vez
+npm run e2e                      # end-to-end (Playwright), levanta la app sola
+npm run e2e:reporte              # abre el reporte HTML
+```
+
 ## Estructura
 
 ```
 src/app/
   core/       servicios (datos, sesion, avisos), guard por rol y utilidades de fechas
+  core/ia/    PLN del asistente, clasificador Naive Bayes de incidencias y voz
   shared/     header, pestañas, modal, toast, iconos, graficos, badges, modelos y datos simulados
   layouts/    layout admin y layout estudiante
   pages/      login, admin/*, estudiante/*, perfil
