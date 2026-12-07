@@ -55,6 +55,9 @@ export interface Movimiento {
   comentario: string;
 }
 
+export type CategoriaIncidencia = 'Infraestructura' | 'Equipamiento' | 'Iluminacion' | 'Limpieza' | 'Seguridad';
+export type PrioridadIncidencia = 'Alta' | 'Media' | 'Baja';
+
 export interface Incidencia {
   id: string;
   alumno: string;
@@ -64,6 +67,10 @@ export interface Incidencia {
   estado: EstadoIncidencia;
   evidencia?: string;
   historial: Movimiento[];
+  /** Clasificacion sugerida por la IA al momento del reporte. */
+  categoria?: CategoriaIncidencia;
+  prioridad?: PrioridadIncidencia;
+  confianza?: number;
 }
 
 export interface Bloqueo {

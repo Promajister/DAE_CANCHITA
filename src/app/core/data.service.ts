@@ -116,7 +116,7 @@ export class DataService {
     this.misTalleres.update((l) => [...l, { tallerId, seccionId }]);
   }
 
-  crearIncidencia(datos: { recintoId: number; descripcion: string; fecha: string; evidencia?: string }): Incidencia {
+  crearIncidencia(datos: { recintoId: number; descripcion: string; fecha: string; evidencia?: string } & Pick<Incidencia, 'categoria' | 'prioridad' | 'confianza'>): Incidencia {
     const u = this.session.usuario()!;
     const inc: Incidencia = {
       id: this.siguienteId('INC', this.incidencias().map((i) => i.id)),
@@ -127,6 +127,9 @@ export class DataService {
       estado: 'Pendiente',
       evidencia: datos.evidencia,
       historial: [{ fecha: datos.fecha, estado: 'Pendiente', comentario: 'Reporte recibido' }],
+      categoria: datos.categoria,
+      prioridad: datos.prioridad,
+      confianza: datos.confianza,
     };
     this.incidencias.update((l) => [inc, ...l]);
     return inc;
