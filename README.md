@@ -26,7 +26,7 @@ ng serve               # o npm start → http://localhost:4200
 | Rol | Correo | Contraseña |
 |---|---|---|
 | Estudiante | `pedro.porro@alumnos.uta.cl` | `clave1234` |
-| Administrador DAE | `admin@uta.cl` (marcar **Administrador DAE**) | `clave1234` |
+| Administrador DAE | `admin@uta.cl` | `clave1234` |
 
 Todo lo que se hace en la app (reservas, aprobaciones, inscripciones, incidencias, eventos) queda guardado en
 `backend/data/dae-canchita.sqlite`. Para volver a los datos iniciales: `npm run db:reset` dentro de `backend/`.
