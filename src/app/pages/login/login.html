@@ -27,11 +27,6 @@
         }
       </div>
 
-      <label class="check">
-        <input type="checkbox" name="esAdmin" [(ngModel)]="esAdmin" />
-        Administrador DAE
-      </label>
-
       @if (errorServidor()) {
         <p class="error error-servidor" role="alert">{{ errorServidor() }}</p>
       }

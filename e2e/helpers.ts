@@ -3,7 +3,6 @@ import { Page, expect } from '@playwright/test';
 export async function ingresar(page: Page, rol: 'estudiante' | 'admin') {
   await page.getByLabel('Correo').fill(rol === 'admin' ? 'admin@uta.cl' : 'pedro.porro@alumnos.uta.cl');
   await page.getByLabel('Contraseña', { exact: true }).fill('clave1234');
-  if (rol === 'admin') await page.getByLabel('Administrador DAE').check();
   await page.getByRole('button', { name: 'Acceder' }).click();
   await expect(page).toHaveURL(rol === 'admin' ? /\/admin$/ : /\/estudiante$/);
 }

@@ -33,20 +33,59 @@
       </section>
     </div>
   } @else {
-    <section class="card card-pad config">
-      <label class="opcion">
-        <div><strong>Avisos por correo</strong><p>Recibe un correo cuando tu reserva sea aprobada o cancelada</p></div>
-        <input type="checkbox" class="switch" [checked]="config().correo" (change)="set('correo', $any($event.target).checked)" />
-      </label>
-      <label class="opcion">
-        <div><strong>Recordatorio antes de la reserva</strong><p>Te avisamos 1 hora antes de tu horario</p></div>
-        <input type="checkbox" class="switch" [checked]="config().recordatorio" (change)="set('recordatorio', $any($event.target).checked)" />
-      </label>
-      <label class="opcion">
-        <div><strong>Resumen semanal</strong><p>Un correo cada lunes con tus horas disponibles y eventos</p></div>
-        <input type="checkbox" class="switch" [checked]="config().resumen" (change)="set('resumen', $any($event.target).checked)" />
-      </label>
-      <div class="guardar"><button class="btn btn-verde" (click)="guardar()">Guardar cambios</button></div>
-    </section>
+    <div class="config-grid">
+      <section class="card card-pad config">
+        <label class="opcion">
+          <div><strong>Avisos por correo</strong><p>Recibe un correo cuando tu reserva sea aprobada o cancelada</p></div>
+          <input type="checkbox" class="switch" aria-label="Avisos por correo" [checked]="config().correo" (change)="set('correo', $any($event.target).checked)" />
+        </label>
+        <label class="opcion">
+          <div><strong>Recordatorio antes de la reserva</strong><p>Te avisamos 1 hora antes de tu horario</p></div>
+          <input type="checkbox" class="switch" aria-label="Recordatorio antes de la reserva" [checked]="config().recordatorio" (change)="set('recordatorio', $any($event.target).checked)" />
+        </label>
+        <label class="opcion">
+          <div><strong>Resumen semanal</strong><p>Un correo cada lunes con tus horas disponibles y eventos</p></div>
+          <input type="checkbox" class="switch" aria-label="Resumen semanal" [checked]="config().resumen" (change)="set('resumen', $any($event.target).checked)" />
+        </label>
+        <div class="guardar">
+          <button class="btn btn-borde" type="button" (click)="probar()">Enviar correo de prueba</button>
+          <button class="btn btn-verde" type="button" [disabled]="guardando()" (click)="guardar()">{{ guardando() ? 'Guardando...' : 'Guardar cambios' }}</button>
+        </div>
+        @if (esAdmin()) {
+          <div class="tareas">
+            <p>Tareas automaticas (normalmente corren solas):</p>
+            <button class="btn btn-borde" type="button" (click)="ejecutar('recordatorios')">Enviar recordatorios ahora</button>
+            <button class="btn btn-borde" type="button" (click)="ejecutar('resumen-semanal')">Enviar resumen semanal ahora</button>
+          </div>
+        }
+      </section>
+
+      <section class="card card-pad bandeja" aria-label="Correos enviados">
+        <div class="bandeja-head">
+          <h2>{{ esAdmin() ? 'Correos enviados por el sistema' : 'Correos recibidos' }}</h2>
+          <span class="modo" [class.real]="modoCorreo() === 'smtp'">{{ modoCorreo() === 'smtp' ? 'SMTP real' : 'Modo desarrollo' }}</span>
+        </div>
+        @if (modoCorreo() === 'local') {
+          <p class="nota">Aun no hay servidor de correo configurado: los mensajes se guardan aqui y en <code>backend/data/correos/</code>.</p>
+        }
+        @for (c of correos(); track c.id) {
+          <article class="correo" [class.abierto]="abierto() === c.id">
+            <button type="button" class="correo-head" (click)="abierto.set(abierto() === c.id ? null : c.id)">
+              <span class="tipo tipo-{{ c.tipo }}">{{ etiqueta(c.tipo) }}</span>
+              <span class="asunto">{{ c.asunto }}</span>
+              <span class="fecha">{{ fechaHora(c.enviadoEn) }}</span>
+            </button>
+            @if (abierto() === c.id) {
+              <div class="cuerpo">
+                <p class="para">Para: {{ c.para }}</p>
+                <pre>{{ c.texto }}</pre>
+              </div>
+            }
+          </article>
+        } @empty {
+          <p class="vacio">Todavia no hay correos. Cuando la DAE apruebe o cancele una reserva te llegara un aviso.</p>
+        }
+      </section>
+    </div>
   }
 </div>

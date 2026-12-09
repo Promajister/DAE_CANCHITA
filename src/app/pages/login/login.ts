@@ -23,7 +23,6 @@ export class Login {
 
   correo = '';
   contrasena = '';
-  esAdmin = false;
   verClave = signal(false);
   enviado = signal(false);
   cargando = signal(false);
@@ -50,19 +49,23 @@ export class Login {
       void this.ingresarConApi();
       return;
     }
+    // Sin API (solo pruebas unitarias): el rol se deduce del dominio del correo
     setTimeout(() => {
-      this.session.iniciar(this.correo, this.esAdmin ? 'admin' : 'estudiante');
-      this.router.navigateByUrl(this.esAdmin ? '/admin' : '/estudiante');
+      const rol = /@alumnos\./i.test(this.correo) ? 'estudiante' : 'admin';
+      this.session.iniciar(this.correo, rol);
+      this.router.navigateByUrl(rol === 'admin' ? '/admin' : '/estudiante');
     }, 450);
   }
 
-  /** Modo conectado: valida las credenciales contra la API y descarga los datos del usuario. */
+  /**
+   * Valida las credenciales contra la API. El rol (admin o estudiante) lo define la cuenta en el
+   * servidor y viaja en el JWT: con el se decide a que vista entra y que puede hacer.
+   */
   private async ingresarConApi() {
     try {
       const r = await this.api.post<{ token: string; usuario: Usuario }>('auth/login', {
         correo: this.correo.trim(),
         contrasena: this.contrasena,
-        rol: this.esAdmin ? 'admin' : 'estudiante',
       });
       this.session.iniciarConToken(r.usuario, r.token);
       await this.data.cargar();

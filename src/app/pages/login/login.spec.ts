@@ -42,7 +42,6 @@ describe('Login', () => {
     const nav = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     comp.correo = 'Admin@UTA.cl ';
     comp.contrasena = 'clave1234';
-    comp.esAdmin = true;
     comp.ingresar();
     vi.advanceTimersByTime(500);
     vi.useRealTimers();
@@ -50,5 +49,17 @@ describe('Login', () => {
     expect(u?.rol).toBe('admin');
     expect(u?.correo).toBe('admin@uta.cl');
     expect(nav).toHaveBeenCalledWith('/admin');
+  });
+
+  it('un correo de alumno entra a la vista de estudiante (el rol lo define la cuenta)', async () => {
+    vi.useFakeTimers();
+    const nav = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    comp.correo = 'pedro.porro@alumnos.uta.cl';
+    comp.contrasena = 'clave1234';
+    comp.ingresar();
+    vi.advanceTimersByTime(500);
+    vi.useRealTimers();
+    expect(TestBed.inject(SessionService).usuario()?.rol).toBe('estudiante');
+    expect(nav).toHaveBeenCalledWith('/estudiante');
   });
 });
