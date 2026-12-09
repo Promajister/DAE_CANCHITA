@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Between, In, Not, Repository } from 'typeorm';
 import {
@@ -16,6 +16,7 @@ import {
 } from '../comun/fechas.js';
 import type { EstadoCelda, UsuarioToken } from '../comun/tipos.js';
 import { Bloqueo, Recinto, Reserva } from '../entidades.js';
+import { AvisosService } from '../avisos/avisos.service.js';
 import { CrearReservaDto, FiltroReservasDto } from './reservas.dto.js';
 
 const ACTIVAS = ['Pendiente', 'Confirmada'] as const;
@@ -26,6 +27,8 @@ export class ReservasService {
     @InjectRepository(Reserva) private readonly reservas: Repository<Reserva>,
     @InjectRepository(Recinto) private readonly recintos: Repository<Recinto>,
     @InjectRepository(Bloqueo) private readonly bloqueos: Repository<Bloqueo>,
+    /** Avisos por correo al alumno (opcional para poder probar las reglas sin correo). */
+    @Optional() private readonly avisos?: AvisosService,
   ) {}
 
   /** Cierra las reservas cuyo bloque ya termino: Confirmada → Finalizada, Pendiente → Cancelada. */
@@ -40,6 +43,7 @@ export class ReservasService {
       }
     }
     if (vencidas.length) await this.reservas.save(vencidas);
+    for (const r of vencidas) if (r.estado === 'Cancelada') await this.avisos?.reservaCambio(r, 'vencida');
   }
 
   async listar(usuario: UsuarioToken, f: FiltroReservasDto = {}) {
@@ -141,7 +145,9 @@ export class ReservasService {
     const r = await this.obtener(id);
     if (r.estado !== 'Pendiente') throw new BadRequestException(`Solo se aprueban reservas Pendientes (esta en ${r.estado})`);
     r.estado = 'Confirmada';
-    return this.reservas.save(r);
+    const guardada = await this.reservas.save(r);
+    await this.avisos?.reservaCambio(guardada, 'aprobada');
+    return guardada;
   }
 
   async rechazar(id: string, motivo: string) {
@@ -149,7 +155,9 @@ export class ReservasService {
     if (r.estado !== 'Pendiente' && r.estado !== 'Confirmada') throw new BadRequestException(`No se puede rechazar una reserva ${r.estado}`);
     r.estado = 'Cancelada';
     r.motivo = motivo.trim();
-    return this.reservas.save(r);
+    const guardada = await this.reservas.save(r);
+    await this.avisos?.reservaCambio(guardada, 'rechazada');
+    return guardada;
   }
 
   /** Vuelve a dejar Pendiente una reserva cancelada si el bloque sigue libre y no ha pasado. */
@@ -161,7 +169,9 @@ export class ReservasService {
     if (ocupada) throw new ConflictException(`El bloque ya fue tomado por ${ocupada.id}`);
     r.estado = 'Pendiente';
     r.motivo = null;
-    return this.reservas.save(r);
+    const guardada = await this.reservas.save(r);
+    await this.avisos?.reservaCambio(guardada, 'reactivada');
+    return guardada;
   }
 
   /** El estudiante cancela su propia reserva activa. */

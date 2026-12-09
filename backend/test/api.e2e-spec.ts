@@ -110,6 +110,29 @@ describe('API DAE Canchita (e2e)', () => {
       expect(r.body.find((x: { id: string }) => x.id === id)).toMatchObject({ estado: 'Cancelada', motivo: 'Campeonato' });
     });
 
+    it('el alumno recibe un correo por la aprobacion y por el rechazo', async () => {
+      const r = await request(app.getHttpServer()).get('/api/avisos/correos').set(como(tokenAlumno)).expect(200);
+      expect(r.body.modo).toBe('local');
+      const asuntos = r.body.correos.map((c: { asunto: string }) => c.asunto);
+      expect(asuntos).toEqual(expect.arrayContaining([`Reserva ${id} aprobada`, `Reserva ${id} cancelada`]));
+    });
+
+    it('guarda las preferencias de avisos y respeta la desactivacion', async () => {
+      await request(app.getHttpServer()).put('/api/avisos/preferencias').set(como(tokenAlumno)).send({ correo: 'si' }).expect(400);
+      const p = await request(app.getHttpServer())
+        .put('/api/avisos/preferencias')
+        .set(como(tokenAlumno))
+        .send({ correo: false, recordatorio: true, resumen: true })
+        .expect(200);
+      expect(p.body).toEqual({ correo: false, recordatorio: true, resumen: true });
+      const antes = (await request(app.getHttpServer()).get('/api/avisos/correos').set(como(tokenAlumno))).body.correos.length;
+      await request(app.getHttpServer()).patch(`/api/reservas/${id}/reactivar`).set(como(tokenAdmin)).expect(200);
+      const despues = (await request(app.getHttpServer()).get('/api/avisos/correos').set(como(tokenAlumno))).body.correos.length;
+      expect(despues).toBe(antes);
+      const resumen = await request(app.getHttpServer()).post('/api/avisos/resumen-semanal').set(como(tokenAdmin)).expect(200);
+      expect(resumen.body.enviados).toBeGreaterThanOrEqual(1);
+    });
+
     it('informa el uso semanal', async () => {
       const r = await request(app.getHttpServer()).get(`/api/reservas/uso-semanal?fecha=${fecha}`).set(como(tokenAlumno)).expect(200);
       expect(r.body).toMatchObject({ limite: 6 });

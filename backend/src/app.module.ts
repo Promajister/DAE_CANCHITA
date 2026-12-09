@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ApiTags } from '@nestjs/swagger';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module.js';
+import { AvisosModule } from './avisos/avisos.module.js';
 import { Publico } from './comun/decoradores.js';
 import { ENTIDADES } from './entidades.js';
 import { EventosModule } from './eventos/eventos.module.js';
@@ -67,6 +68,7 @@ export class PruebasController {
     EventosModule,
     MetricasModule,
     IaModule,
+    AvisosModule,
   ],
   controllers: [SaludController, ...(process.env['E2E'] === 'true' ? [PruebasController] : [])],
   providers: [SeedService],

@@ -25,6 +25,10 @@ export class Usuario {
   @Column('text', { nullable: true }) carrera: string | null;
   @Column('text') rol: Rol;
   @Column('text', { select: false }) claveHash: string;
+  /** Preferencias de avisos por correo (pantalla Configuraciones). */
+  @Column('boolean', { default: true }) avisoCorreo: boolean;
+  @Column('boolean', { default: true }) avisoRecordatorio: boolean;
+  @Column('boolean', { default: false }) avisoResumen: boolean;
 }
 
 @Entity('recintos')
@@ -63,6 +67,8 @@ export class Reserva {
   @Column('text') estado: EstadoReserva;
   @Column('text', { nullable: true }) motivo: string | null;
   @Column('text') creadaEn: string;
+  /** true cuando ya se envio el recordatorio de 1 hora antes. */
+  @Column('boolean', { default: false }) recordatorioEnviado: boolean;
 }
 
 @Entity('talleres')
@@ -139,4 +145,21 @@ export class InteresEvento {
   @Column('integer') usuarioId: number;
 }
 
-export const ENTIDADES = [Usuario, Recinto, Bloqueo, Reserva, Taller, Seccion, Inscripcion, Incidencia, Evento, InteresEvento];
+export type TipoCorreo = 'reserva' | 'recordatorio' | 'resumen' | 'prueba';
+
+/** Registro de cada correo enviado por el sistema (bandeja visible desde Configuraciones). */
+@Entity('correos')
+@Index(['usuarioId', 'enviadoEn'])
+export class Correo {
+  @PrimaryGeneratedColumn() id: number;
+  @Column('integer') usuarioId: number;
+  @Column('text') para: string;
+  @Column('text') asunto: string;
+  @Column('text') texto: string;
+  @Column('text') tipo: TipoCorreo;
+  @Column('text') enviadoEn: string;
+  /** Como se entrego: 'smtp' (servidor real) o 'local' (guardado como .eml, modo desarrollo). */
+  @Column('text') entrega: string;
+}
+
+export const ENTIDADES = [Correo, Usuario, Recinto, Bloqueo, Reserva, Taller, Seccion, Inscripcion, Incidencia, Evento, InteresEvento];
