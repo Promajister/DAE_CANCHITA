@@ -116,5 +116,7 @@ test/            pruebas end-to-end
 
 ## Uso desde el frontend
 
-El frontend Angular se conecta a esta API con `npm run start:api` (en la carpeta raíz). En ese modo
-el login valida contra `/auth/login`, guarda el JWT y todas las pantallas leen y escriben aquí.
+El frontend Angular (carpeta raiz) consume esta API: `ng serve` apunta a `http://localhost:3000/api`
+(ver `src/environments/environment.ts`). El login valida contra `/auth/login`, guarda el JWT y todas las
+pantallas leen y escriben aqui. Las pruebas Playwright levantan esta API con `E2E=true`, lo que habilita
+`POST /api/pruebas/reiniciar` para dejar la base en su estado inicial antes de cada prueba.

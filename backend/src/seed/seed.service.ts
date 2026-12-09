@@ -56,6 +56,12 @@ export class SeedService implements OnApplicationBootstrap {
     await this.sembrar();
   }
 
+  /** Borra todo y vuelve a cargar los datos de demostracion (lo usan las pruebas e2e). */
+  async reiniciar() {
+    await this.db.synchronize(true);
+    await this.sembrar();
+  }
+
   async sembrar() {
     const clave = await bcrypt.hash(CLAVE_DEMO, 10);
     await this.db.transaction(async (m) => {

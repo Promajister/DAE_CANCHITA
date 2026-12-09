@@ -1,4 +1,4 @@
-import { Controller, Get, Module } from '@nestjs/common';
+import { Controller, Get, HttpCode, Module, Post } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ApiTags } from '@nestjs/swagger';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -21,6 +21,23 @@ export class SaludController {
   @Get()
   estado() {
     return { estado: 'ok', servicio: 'DAE Canchita API', hora: new Date().toISOString() };
+  }
+}
+
+/**
+ * Solo existe cuando la API corre con E2E=true (pruebas end-to-end de Playwright):
+ * deja la base de datos en su estado inicial antes de cada prueba.
+ */
+@ApiTags('Pruebas')
+@Controller('pruebas')
+export class PruebasController {
+  constructor(private readonly seed: SeedService) {}
+
+  @Publico()
+  @Post('reiniciar')
+  @HttpCode(204)
+  async reiniciar() {
+    await this.seed.reiniciar();
   }
 }
 
@@ -51,7 +68,7 @@ export class SaludController {
     MetricasModule,
     IaModule,
   ],
-  controllers: [SaludController],
+  controllers: [SaludController, ...(process.env['E2E'] === 'true' ? [PruebasController] : [])],
   providers: [SeedService],
 })
 export class AppModule {}
