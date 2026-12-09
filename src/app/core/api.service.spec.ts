@@ -26,7 +26,7 @@ describe('ApiService', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
   });
 
-  it('esta desactivada en el modo prototipo', () => {
+  it('esta desactivada en las pruebas unitarias (environment de pruebas)', () => {
     expect(TestBed.inject(ApiService).activa).toBe(false);
   });
 

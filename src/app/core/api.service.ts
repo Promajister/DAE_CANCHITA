@@ -26,12 +26,12 @@ export class ErrorApi extends Error {
 
 /**
  * Cliente HTTP de la API NestJS (carpeta backend/).
- * Solo se usa cuando `environment.apiUrl` esta definido (`npm run start:api`);
- * en el modo prototipo la app trabaja con datos simulados en memoria.
+ * La URL sale de `environment.apiUrl` (http://localhost:3000/api). Solo las pruebas unitarias
+ * usan un environment sin URL para probar los servicios en memoria, sin servidor.
  */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
-  /** Opcional: en el modo prototipo (y en las pruebas unitarias) no se registra HttpClient. */
+  /** Opcional: en las pruebas unitarias no se registra HttpClient. */
   private http = inject(HttpClient, { optional: true });
   private session = inject(SessionService);
 

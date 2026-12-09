@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base';
 import { abrirSemana, ingresar, irA, reservarBloque, salir } from './helpers';
 
 test.describe('Flujo principal de reserva', () => {

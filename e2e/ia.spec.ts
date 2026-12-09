@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page } from './base';
 import { ingresar, irA, salir } from './helpers';
 
 /** Fecha ISO a N dias de hoy (fuera de las semanas con datos de prueba y del limite semanal). */

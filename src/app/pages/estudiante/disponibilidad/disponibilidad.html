@@ -127,7 +127,7 @@
       <a class="btn btn-verde" routerLink="/estudiante/mis-reservas">Ver Mis Reservas</a>
     } @else {
       <button class="btn btn-borde" (click)="cerrarModal()">Cancelar</button>
-      <button class="btn btn-verde" [disabled]="!!bloqueo()" (click)="confirmar()">Confirmar reserva</button>
+      <button class="btn btn-verde" [disabled]="!!bloqueo() || enviando()" (click)="confirmar()">{{ enviando() ? 'Enviando...' : 'Confirmar reserva' }}</button>
     }
   </ng-container>
 </app-modal>

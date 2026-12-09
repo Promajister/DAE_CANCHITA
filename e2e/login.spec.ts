@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base';
 import { ingresar } from './helpers';
 
 test.describe('RF-01 Inicio de sesion', () => {

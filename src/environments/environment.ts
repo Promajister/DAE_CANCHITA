@@ -1,7 +1,7 @@
 /**
- * Modo por defecto: prototipo con datos simulados en memoria (no necesita backend).
- * Las pruebas unitarias y end-to-end corren en este modo.
+ * Configuracion de la app: el frontend trabaja contra la API NestJS (carpeta backend/).
+ * Levanta el backend con `npm run start:dev` dentro de backend/ antes de `ng serve`.
  */
 export const environment = {
-  apiUrl: '',
+  apiUrl: 'http://localhost:3000/api',
 };

@@ -66,9 +66,17 @@ export class Reportes {
 
   errores() {
     return {
-      fecha: !this.fecha || !this.hora ? 'Indica fecha y hora' : this.fecha > this.hoy ? 'La fecha no puede ser futura' : '',
+      fecha:
+        !this.fecha || !this.hora
+          ? 'Indica fecha y hora'
+          : this.fecha > this.hoy
+            ? 'La fecha no puede ser futura'
+            : '',
       recinto: !this.recintoId ? 'Selecciona el recinto afectado' : '',
-      descripcion: this.descripcion.trim().length < 10 ? 'Describe el problema con al menos 10 caracteres' : '',
+      descripcion:
+        this.descripcion.trim().length < 10
+          ? 'Describe el problema con al menos 10 caracteres'
+          : '',
     };
   }
 
@@ -82,21 +90,34 @@ export class Reportes {
     this.archivo.set(f.name);
   }
 
-  enviar() {
+  enviando = signal(false);
+
+  async enviar() {
     this.enviado.set(true);
     const e = this.errores();
-    if (e.fecha || e.recinto || e.descripcion) return;
+    if (e.fecha || e.recinto || e.descripcion || this.enviando()) return;
     const c = this.ia.clasificarIncidencia(this.descripcion.trim());
-    const inc = this.data.crearIncidencia({
-      recintoId: Number(this.recintoId),
-      descripcion: this.descripcion.trim(),
-      categoria: c.suficiente ? c.categoria : undefined,
-      prioridad: c.prioridad,
-      confianza: c.confianza,
-      fecha: `${this.fecha}T${this.hora}`,
-      evidencia: this.archivo() ?? undefined,
-    });
-    this.toast.mostrar(`Reporte ${inc.id} enviado a la DAE · ${inc.categoria ?? 'Sin categoria'}, prioridad ${inc.prioridad}`);
+    this.enviando.set(true);
+    let inc: Incidencia;
+    try {
+      inc = await this.data.reportarIncidencia({
+        recintoId: Number(this.recintoId),
+        descripcion: this.descripcion.trim(),
+        categoria: c.suficiente ? c.categoria : undefined,
+        prioridad: c.prioridad,
+        confianza: c.confianza,
+        fecha: `${this.fecha}T${this.hora}`,
+        evidencia: this.archivo() ?? undefined,
+      });
+    } catch (err) {
+      this.toast.mostrar((err as Error).message, 'error');
+      return;
+    } finally {
+      this.enviando.set(false);
+    }
+    this.toast.mostrar(
+      `Reporte ${inc.id} enviado a la DAE · ${inc.categoria ?? 'Sin categoria'}, prioridad ${inc.prioridad}`,
+    );
     this.limpiar();
   }
 

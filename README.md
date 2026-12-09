@@ -2,47 +2,35 @@
 
 Sistema de gestion de recintos deportivos de la UTA de **Campus Code Solutions** (reservas, talleres, incidencias y metricas), con vistas para Administrador DAE y Estudiante. Frontend en Angular y backend en NestJS ([`backend/`](backend/README.md)).
 
-La app tiene dos modos:
+## Como correrlo
 
-| Modo | Comando | Datos |
-|---|---|---|
-| Prototipo | `npm start` | Simulados en memoria, no necesita backend (lo usan las pruebas) |
-| Conectado | `npm run start:api` | Reales, desde la API NestJS con login JWT y base de datos SQLite |
+Requiere Node.js 22.22.3+ o 24.15+. Se necesitan dos terminales: primero el backend y luego el frontend.
 
-## Modo conectado (frontend + backend)
-
-En dos terminales:
+**Terminal 1: backend (API NestJS)**
 
 ```bash
 cd backend
 npm install
-npm run start:dev      # API en http://localhost:3000/api
+npm run start:dev      # API en http://localhost:3000/api  ·  Swagger en /api/docs
 ```
+
+**Terminal 2: frontend (Angular), desde la carpeta raiz**
 
 ```bash
 npm install
-npm run start:api      # app en http://localhost:4200, conectada a la API
+ng serve               # o npm start → http://localhost:4200
 ```
 
-Cuentas: `pedro.porro@alumnos.uta.cl` (estudiante) y `admin@uta.cl` (marcar **Administrador DAE**), ambas con clave `clave1234`.
-Las reservas, aprobaciones, inscripciones, incidencias y eventos quedan guardados en `backend/data/dae-canchita.sqlite`.
+## Acceso de prueba
 
-## Como correrlo (modo prototipo)
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Estudiante | `pedro.porro@alumnos.uta.cl` | `clave1234` |
+| Administrador DAE | `admin@uta.cl` (marcar **Administrador DAE**) | `clave1234` |
 
-Requiere Node.js 22.22.3+ o 24.15+.
-
-```bash
-npm install
-ng serve
-```
-
-Abrir `http://localhost:4200/`.
-
-## Acceso de prueba (modo prototipo)
-
-- Cualquier correo valido y una contraseña de 4 o mas caracteres.
-- Con el check **Administrador DAE** se entra al panel de admin; sin el check, a la vista de estudiante.
-- Cerrar sesion desde el menu del avatar (arriba a la derecha).
+Todo lo que se hace en la app (reservas, aprobaciones, inscripciones, incidencias, eventos) queda guardado en
+`backend/data/dae-canchita.sqlite`. Para volver a los datos iniciales: `npm run db:reset` dentro de `backend/`.
+Si el login muestra "No se pudo conectar con el servidor", el backend no esta corriendo.
 
 ## Flujo principal
 
@@ -71,10 +59,13 @@ npm run test:e2e    # end-to-end con Supertest
 
 ## Pruebas
 
+- **Unitarias (Vitest):** prueban la logica de cada servicio de forma aislada, sin servidor (configuracion `pruebas` de angular.json).
+- **End-to-end (Playwright):** recorren el sistema completo, frontend + API NestJS; la base se reinicia antes de cada prueba.
+
 ```bash
 npm run test:ci                  # unitarias (Vitest) + cobertura
 npx playwright install chromium  # solo la primera vez
-npm run e2e                      # end-to-end (Playwright), levanta la app sola
+npm run e2e                      # end-to-end (Playwright): levanta el backend (BD en memoria) y el frontend
 npm run e2e:reporte              # abre el reporte HTML
 ```
 

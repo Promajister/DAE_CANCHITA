@@ -30,6 +30,7 @@ export class Disponibilidad {
   seleccion = signal<Celda | null>(null);
   modal = signal(false);
   creada = signal<string | null>(null);
+  enviando = signal(false);
 
   horas = HORAS;
   hoy = hoyIso();
@@ -100,12 +101,20 @@ export class Disponibilidad {
     }
   }
 
-  confirmar() {
+  async confirmar() {
     const s = this.seleccion();
-    if (!s || this.bloqueo()) return;
-    const r = this.data.crearReserva(this.recintoId(), s.fecha, s.hora);
-    this.creada.set(r.id);
-    this.toast.mostrar(`Solicitud ${r.id} enviada. Queda pendiente de aprobacion DAE`);
+    if (!s || this.bloqueo() || this.enviando()) return;
+    this.enviando.set(true);
+    try {
+      const r = await this.data.solicitarReserva(this.recintoId(), s.fecha, s.hora);
+      this.creada.set(r.id);
+      this.toast.mostrar(`Solicitud ${r.id} enviada. Queda pendiente de aprobacion DAE`);
+    } catch (e) {
+      this.toast.mostrar((e as Error).message, 'error');
+      this.modal.set(false);
+    } finally {
+      this.enviando.set(false);
+    }
   }
 
   cerrarModal() {

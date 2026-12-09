@@ -21,10 +21,10 @@ type OcupacionApi = { bloques: Array<Pick<Reserva, 'id' | 'recintoId' | 'fecha' 
 /**
  * Estado de la aplicacion en signals.
  *
- * - Modo prototipo (por defecto): datos simulados en memoria.
- * - Modo conectado (`npm run start:api`): los datos se cargan desde la API NestJS y cada accion
- *   se aplica primero en pantalla (optimista) y luego se confirma en el servidor. Si el servidor
- *   la rechaza, se muestra su mensaje y se recargan los datos reales.
+ * Los datos se cargan desde la API NestJS despues del login. Las acciones se envian al servidor:
+ * reservar y reportar esperan su respuesta (ID real); el resto se aplica en pantalla y se confirma
+ * en el servidor. Si el servidor rechaza algo, se muestra su mensaje y se recargan los datos reales.
+ * Solo en las pruebas unitarias (environment sin apiUrl) se usan los datos de ejemplo en memoria.
  */
 @Injectable({ providedIn: 'root' })
 export class DataService {
@@ -173,6 +173,35 @@ export class DataService {
 
   // ---------------------------------------------------------------- acciones
 
+  /**
+   * Solicita una reserva y espera la respuesta del servidor (ID real y reglas RF-05 validadas alla).
+   * Si el servidor la rechaza, recarga los datos y lanza un ErrorApi con su mensaje.
+   */
+  async solicitarReserva(recintoId: number, fecha: string, hora: number): Promise<Reserva> {
+    if (!this.modoApi) return this.crearReserva(recintoId, fecha, hora);
+    try {
+      const r = normalizarReserva(await this.api.post<ReservaApi>('reservas', { recintoId, fecha, hora }));
+      this.ultimoCorrelativo = Math.max(this.ultimoCorrelativo, Number(r.id.split('-')[1]) || 0);
+      this.reservas.update((l) => [r, ...l.filter((x) => x.id !== r.id)]);
+      return r;
+    } catch (e) {
+      void this.cargar();
+      throw ErrorApi.desde(e);
+    }
+  }
+
+  /** Reporta una incidencia y espera al servidor, que la clasifica con IA y asigna el ID. */
+  async reportarIncidencia(
+    datos: { recintoId: number; descripcion: string; fecha: string; evidencia?: string } & Pick<Incidencia, 'categoria' | 'prioridad' | 'confianza'>,
+  ): Promise<Incidencia> {
+    if (!this.modoApi) return this.crearIncidencia(datos);
+    const { recintoId, descripcion, fecha, evidencia } = datos;
+    const inc = normalizarIncidencia(await this.api.post<IncidenciaApi>('incidencias', { recintoId, descripcion, fecha, evidencia }));
+    this.incidencias.update((l) => [inc, ...l]);
+    return inc;
+  }
+
+  /** Version inmediata (optimista) usada por el asistente conversacional. */
   crearReserva(recintoId: number, fecha: string, hora: number): Reserva {
     const u = this.session.usuario()!;
     const id = this.siguienteId('DAE', this.reservas().map((r) => r.id), this.ultimoCorrelativo);

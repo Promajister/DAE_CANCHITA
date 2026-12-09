@@ -55,14 +55,14 @@
               "extractLicenses": false,
               "sourceMap": true
             },
-            "api": {
+            "pruebas": {
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true,
               "fileReplacements": [
                 {
                   "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.api.ts"
+                  "with": "src/environments/environment.pruebas.ts"
                 }
               ]
             }
@@ -77,9 +77,6 @@
             },
             "development": {
               "buildTarget": "prototipo:build:development"
-            },
-            "api": {
-              "buildTarget": "prototipo:build:api"
             }
           },
           "defaultConfiguration": "development"
@@ -87,6 +84,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
+            "buildTarget": "prototipo:build:pruebas",
             "coverageInclude": [
               "src/app/core/**/*.ts",
               "src/app/pages/login/**/*.ts"

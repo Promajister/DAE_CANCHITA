@@ -4,7 +4,9 @@ export default defineConfig({
   testDir: './e2e',
   timeout: 30_000,
   expect: { timeout: 5_000 },
-  fullyParallel: true,
+  // Un solo worker: todas las pruebas comparten el mismo backend y se reinicia la BD antes de cada una
+  fullyParallel: false,
+  workers: 1,
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 1 : 0,
   reporter: [
@@ -20,10 +22,21 @@ export default defineConfig({
     locale: 'es-CL',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
-    command: 'npm start',
-    url: 'http://localhost:4200',
-    reuseExistingServer: !process.env['CI'],
-    timeout: 120_000,
-  },
+  // Las pruebas end-to-end recorren el sistema completo: API NestJS (BD en memoria, recien sembrada) + Angular
+  webServer: [
+    {
+      command: 'npm run start',
+      cwd: 'backend',
+      url: 'http://localhost:3000/api/salud',
+      env: { DB_PATH: ':memory:', PORT: '3000', E2E: 'true' },
+      reuseExistingServer: !process.env['CI'],
+      timeout: 120_000,
+    },
+    {
+      command: 'npm start',
+      url: 'http://localhost:4200',
+      reuseExistingServer: !process.env['CI'],
+      timeout: 120_000,
+    },
+  ],
 });
